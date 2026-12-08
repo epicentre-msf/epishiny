@@ -105,7 +105,8 @@ the data by click events on the place module map (clicking a polygon
 will filter the data to the clicked region)}
 }
 \value{
-A \link[bslib:navset]{bslib::navset_card_tab} UI element with chart and table tabs.
+\code{person_ui()} returns a UI element containing a \code{\link[bslib:navset_card_tab]{bslib::navset_card_tab()}} with chart and
+table tabs. \code{person_server()} is called for its side effects and has no useful return value.
 }
 \description{
 Visualise age and sex demographics in a population pyramid chart and summary table.
@@ -185,20 +186,28 @@ ui <- page_sidebar(
 
 # app server
 server <- function(input, output, session) {
+  # filter module: returns a list of reactives (df, filter_info, filter_reset).
+  # pass them on as-is, without calling them or wrapping in reactive()
   app_data <- filter_server(
     id = "filter",
     df = df_ll_ebola,
     date_vars = date_vars,
-    group_vars = group_vars
+    group_vars = group_vars,
+    time_filter = bar_click, # show click filters in the sidebar
+    place_filter = map_click
   )
-  place_server(
+  # place module: returns the region clicked on the map
+  map_click <- place_server(
     id = "map",
     df = app_data$df,
     geo_data = geo_data,
     group_vars = group_vars,
-    filter_info = app_data$filter_info
+    time_filter = bar_click, # filter map by clicked epicurve bar
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset # clear map click when filters are reset
   )
-  time_server(
+  # time module: returns the period clicked on the epicurve
+  bar_click <- time_server(
     id = "curve",
     df = app_data$df,
     date_vars = date_vars,
@@ -208,7 +217,9 @@ server <- function(input, output, session) {
     ratio_lab = "CFR",
     ratio_numer = "Death",
     ratio_denom = c("Death", "Recover"),
-    filter_info = app_data$filter_info
+    place_filter = map_click, # filter epicurve by clicked map region
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset # clear bar click when filters are reset
   )
   person_server(
     id = "age_sex",
@@ -217,6 +228,8 @@ server <- function(input, output, session) {
     sex_var = "gender",
     male_level = "m",
     female_level = "f",
+    time_filter = bar_click,
+    place_filter = map_click,
     filter_info = app_data$filter_info
   )
 }

@@ -194,15 +194,14 @@ get_label <- function(selected, choices, .default = getOption("epishiny.count.la
 #' @noRd
 format_filter_info <- function(fi = NULL, tf = NULL, pf = NULL) {
   if (length(tf)) {
+    # the clicked epicurve bar gets its own line, after any date filter range.
+    # It narrows that range (or applies to another date variable, if the
+    # epicurve shows a different one), so the range is kept rather than replaced.
+    tf_lab <- paste("Period:", tf$lab)
     if (length(fi)) {
-      # since we already have a period filter value from the date input, replace it with bar click period
-      fi <- stringr::str_replace(
-        fi,
-        "\\d{2}/[A-Za-z]{3}/\\d{2} - \\d{2}/[A-Za-z]{3}/\\d{2}",
-        tf$lab
-      )
+      fi <- glue::glue("{fi}</br>{tf_lab}")
     } else {
-      fi <- paste("<b>Filters applied</b></br>Period:", tf$lab)
+      fi <- paste0("<b>Filters applied</b></br>", tf_lab)
     }
   }
   if (length(pf)) {

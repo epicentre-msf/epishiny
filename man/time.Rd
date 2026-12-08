@@ -78,7 +78,10 @@ If NULL, no default is set and "No grouping" option will be selected by default.
 \item{date_int_lab}{text label for the date interval input.}
 
 \item{date_intervals}{Character vector with choices for date aggregation intervals passed to the \code{unit}
-argument of \link[lubridate:round_date]{lubridate::floor_date}. If named, names are used as labels. Default is c('day', 'week', 'year').}
+argument of \link[lubridate:floor_date]{lubridate::floor_date}. If named, names are used as labels.
+Default is \code{c("Day" = "day", "Week" = "week", "Month" = "month")}.
+Intervals must also be understood by \code{\link[=seq.Date]{seq.Date()}}, for example \code{"day"}, \code{"week"}, \code{"2 weeks"},
+\code{"month"}, \code{"quarter"} or \code{"year"}.}
 
 \item{date_interval_default}{Character string of default date interval to use. Must be one of the values provided in \code{date_intervals}.
 Defaults to "week" if available, otherwise the first value in \code{date_intervals}.}
@@ -102,7 +105,7 @@ Defaults to "week" if available, otherwise the first value in \code{date_interva
 
 \item{use_sidebar}{Logical. If TRUE, displays options in a sidebar instead of popover button. Default TRUE.}
 
-\item{sidebar_title}{String. Title for the sidebar. Only used if use_sidebar = TRUE. Default "Chart options".}
+\item{sidebar_title}{String. Title for the sidebar. Only used if use_sidebar = TRUE. Default NULL (no title).}
 
 \item{sidebar_width}{Numeric. Width of sidebar in pixels. Only used if use_sidebar = TRUE. Default 250.}
 
@@ -132,11 +135,14 @@ will filter the data to the clicked region)}
 returned by that function here to add filter information to chart exports.}
 
 \item{filter_reset}{If contained within an app using \code{\link[=filter_server]{filter_server()}}, supply the \code{filter_reset} object
-returned by that function here to reset any click event filters that have been set from by module.}
+returned by that function here to reset any click event filters that have been set by this module.}
 }
 \value{
-the module server function returns any point click event data of the highchart.
-see \link[highcharter:hc_add_event_point]{highcharter::hc_add_event_point} for details.
+\code{time_ui()} returns a \code{\link[bslib:card]{bslib::card()}} UI element. \code{time_server()} returns a
+\code{\link[shiny:reactive]{shiny::reactive()}} that is \code{NULL} until a bar is clicked, and then a list with elements
+\code{date_var}, \code{from}, \code{to}, \code{interval} and \code{lab} describing the clicked period. Clicking the same
+bar again clears it. Pass this reactive, without calling it, to the \code{time_filter} argument of
+\code{\link[=place_server]{place_server()}}, \code{\link[=person_server]{person_server()}} and \code{\link[=filter_server]{filter_server()}}.
 }
 \description{
 Visualise data over time with an interactive 'epicurve'.

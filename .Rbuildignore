@@ -10,3 +10,5 @@
 ^vignettes/articles$
 ^CLAUDE\.md$
 ^\.claude$
+^inst/examples/measles-linelist-dash-tcd$
+^\.btw$

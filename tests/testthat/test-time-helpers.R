@@ -408,3 +408,29 @@ test_that("format_period handles unknown intervals", {
   expect_type(result, "character")
   expect_match(result, "-")
 })
+
+# Test interval_end() / plot bands for all interval types -------------------
+
+test_that("interval_end handles single and multi-unit intervals", {
+  from <- as.POSIXct("2024-04-01", tz = "UTC")
+  expect_equal(as.Date(interval_end(from, "day")), as.Date("2024-04-01"))
+  expect_equal(as.Date(interval_end(from, "week")), as.Date("2024-04-07"))
+  expect_equal(as.Date(interval_end(from, "2 weeks")), as.Date("2024-04-14"))
+  expect_equal(as.Date(interval_end(from, "month")), as.Date("2024-04-30"))
+  expect_equal(as.Date(interval_end(from, "quarter")), as.Date("2024-06-30"))
+  expect_equal(as.Date(interval_end(as.POSIXct("2024-01-01", tz = "UTC"), "year")), as.Date("2024-12-31"))
+})
+
+test_that("get_plot_band_limits spans the whole interval for long intervals", {
+  from <- as.POSIXct("2024-01-01", tz = "UTC")
+  tf <- list(interval = "year", from = from, to = interval_end(from, "year"))
+  limits <- get_plot_band_limits(tf)
+  width_days <- as.numeric(difftime(limits$to, limits$from, units = "days"))
+  expect_equal(width_days, 366) # 2024 is a leap year
+})
+
+test_that("check_date_intervals rejects intervals seq.Date cannot use", {
+  expect_silent(check_date_intervals(c("day", "week", "2 weeks", "month", "quarter", "year")))
+  expect_error(check_date_intervals(c("week", "fortnight")), "fortnight")
+  expect_error(time_ui("t", date_vars = "date", date_intervals = "fortnight"), "date_intervals")
+})

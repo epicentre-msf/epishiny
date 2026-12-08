@@ -93,7 +93,8 @@ server <- function(input, output, session) {
     geo_data = geo_data,
     group_vars = group_vars,
     time_filter = bar_click,
-    filter_info = app_data$filter_info
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset
   )
   bar_click <- time_server(
     id = "time",
@@ -106,7 +107,8 @@ server <- function(input, output, session) {
     ratio_numer = "Death",
     ratio_denom = c("Death", "Recover"),
     place_filter = map_click,
-    filter_info = app_data$filter_info
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset
   )
   person_server(
     id = "person",

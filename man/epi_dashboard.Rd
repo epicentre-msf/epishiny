@@ -42,6 +42,8 @@ puts time on full width row, then place (7 cols) and person (5 cols) on second r
 \item{row_heights}{Numeric vector specifying the row heights for the layout. Default is 1 (equal heights).}
 
 \item{...}{Named arguments to pass to the individual module UI and server functions.
+For example, pass \code{reset = reactive(...)} to reset all filters (see \code{\link[=filter_server]{filter_server()}});
+map and epicurve click filters are cleared at the same time.
 Arguments will be matched to their appropriate modules. See \code{\link[=time_ui]{time_ui()}}, \code{\link[=time_server]{time_server()}},
 \code{\link[=place_ui]{place_ui()}}, \code{\link[=place_server]{place_server()}}, \code{\link[=person_ui]{person_ui()}}, \code{\link[=person_server]{person_server()}}, \code{\link[=filter_ui]{filter_ui()}}, \code{\link[=filter_server]{filter_server()}}
 for details on available arguments.}
@@ -70,7 +72,7 @@ geo_data <- geo_layer(
 )
 
 # Create dashboard with all modules (default)
-app <- dashboard(
+app <- epi_dashboard(
   df = df_ll,
   date_vars = c("Date of notification" = "date_notification"),
   group_vars = c("Sex" = "sex_id"),
@@ -82,7 +84,7 @@ app <- dashboard(
 )
 
 # Time on top row, place and person below
-app_time_focus <- dashboard(
+app_time_focus <- epi_dashboard(
   df = df_ll,
   title = "Time Series Focus",
   modules = c("time", "place", "person"),
@@ -97,7 +99,7 @@ app_time_focus <- dashboard(
 )
 
 # Only time and person modules (no map)
-app_simple <- dashboard(
+app_simple <- epi_dashboard(
   df = df_ll,
   title = "Time & Demographics",
   modules = c("time", "person"),

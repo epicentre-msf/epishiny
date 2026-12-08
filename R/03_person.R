@@ -19,7 +19,8 @@
 #' @param sidebar_title String. Title for the sidebar. Only used if use_sidebar = TRUE. Default NULL.
 #' @param sidebar_width Numeric. Width of sidebar in pixels. Only used if use_sidebar = TRUE. Default 250.
 #'
-#' @return A [bslib::navset_card_tab] UI element with chart and table tabs.
+#' @return `person_ui()` returns a UI element containing a [bslib::navset_card_tab()] with chart and
+#'   table tabs. `person_server()` is called for its side effects and has no useful return value.
 #' @export
 #' @example inst/examples/docs/app.R
 person_ui <- function(
@@ -191,7 +192,7 @@ person_server <- function(
 
       # Toggle sidebar when gear icon clicked
       observeEvent(input$toggle_sidebar, {
-        bslib::sidebar_toggle("person_sidebar")
+        bslib::toggle_sidebar("person_sidebar")
       })
 
       age_labels <- reactiveVal(age_labels)
@@ -303,7 +304,12 @@ person_server <- function(
         }
         tf <- time_filter()
         if (length(tf)) {
-          df_out <- df_out %>% dplyr::filter(dplyr::between(.data[[tf$date_var]], tf$from, tf$to))
+          df_out <- df_out %>%
+            dplyr::filter(dplyr::between(
+              lubridate::as_date(.data[[tf$date_var]]),
+              lubridate::as_date(tf$from),
+              lubridate::as_date(tf$to)
+            ))
         }
         df_out
       })
@@ -330,6 +336,13 @@ person_server <- function(
         )
       })
 
+      # whether there is any data to chart. as a reactiveVal it only notifies
+      # dependents when the value actually changes (empty <-> non-empty)
+      has_data <- reactiveVal(NULL)
+      observe({
+        has_data(nrow(df_mod()) > 0)
+      })
+
       output$as_pyramid <- highcharter::renderHighchart({
         shiny::validate(shiny::need(nrow(df_mod()) > 0, "No data to display"))
 
@@ -347,7 +360,10 @@ person_server <- function(
           filter_info = filter_info_out()
         )
       }) %>%
-        bindEvent(NULL, ignoreNULL = FALSE) # only run once then update via proxy
+        # render when the module starts and again whenever the data goes from empty to
+        # non-empty (or back), so the chart recovers if there was no data at start-up.
+        # all other updates are made via the proxy below
+        bindEvent(has_data())
 
       observe({
         hc_dat <- hc_dat()
@@ -412,7 +428,9 @@ person_server <- function(
         }
 
         if (sum(hc_dat$missing_age, hc_dat$missing_sex, na.rm = TRUE) > 0) {
-          txt <- glue::glue("Missing data: Age ({scales::number(hc_dat$missing_age)}), Sex ({scales::number(hc_dat$missing_sex)} missing/other)")
+          txt <- glue::glue(
+            "Missing data: Age ({scales::number(hc_dat$missing_age)}), Sex ({scales::number(hc_dat$missing_sex)} missing/other)"
+          )
           highcharter::highchartProxy(ns("as_pyramid")) %>%
             highcharter::hcpxy_update(
               credits = list(enabled = TRUE, text = txt),
@@ -548,7 +566,9 @@ hc_as_pyramid <- function(
     hc_out <- hc_out %>%
       highcharter::hc_credits(
         enabled = TRUE,
-        text = glue::glue("Missing data: Age ({scales::number(missing_age)}), Sex ({scales::number(missing_sex)} missing/other)")
+        text = glue::glue(
+          "Missing data: Age ({scales::number(missing_age)}), Sex ({scales::number(missing_sex)} missing/other)"
+        )
       )
   }
 

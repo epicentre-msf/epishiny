@@ -26,8 +26,8 @@
 #' @param choro_pal_default RColorBrewer or viridis palette name to be used as the default option of the choropleth layer palette input.
 #' @param full_screen Add button to card to with the option to enter full screen mode?
 #' @param use_sidebar Logical. If TRUE, displays options in a sidebar instead of popover button. Default TRUE.
-#' @param sidebar_title String. Title for the sidebar. Only used if use_sidebar = TRUE. Default "Map options".
-#' @param sidebar_width Numeric. Width of sidebar in pixels. Only used if use_sidebar = TRUE. Default 280.
+#' @param sidebar_title String. Title for the sidebar. Only used if use_sidebar = TRUE. Default NULL (no title).
+#' @param sidebar_width Numeric. Width of sidebar in pixels. Only used if use_sidebar = TRUE. Default 250.
 #'
 #' @return A [bslib::card] UI element with options (in popover or sidebar) and a leaflet map.
 #' @export
@@ -118,7 +118,7 @@ place_ui <- function(
         # tooltip if provided
         tt,
         # only show download button if chrome available
-        if (!is.null(chromote::find_chrome())) {
+        if (!is.null(suppressMessages(chromote::find_chrome()))) {
           downloadLink(
             ns("dl"),
             label = bsicons::bs_icon("download", class = "text-primary", size = "1.2em"),
@@ -213,20 +213,30 @@ place_ui <- function(
 #' @param show_parent_borders Show borders of parent boundary levels?
 #' @param choro_lab_rate Label for attack rate choropleth (only used if `geo_data` contains population data).
 #' @param choro_opacity Opacity of choropleth colour.
-#' @param base_maps A character vector of base map providers to include in the map. See [leaflet::providers] for available options.
+#' @param base_maps Character vector of basemap tile providers to offer in the map's layers control.
+#'   The first is shown by default. Any name in [leaflet::providers] can be used, as well as
+#'   `"CartoDB.Positron"`, `"CartoDB.DarkMatter"` and `"CartoDB.Voyager"`. CARTO tiles need a
+#'   `CARTO_API_KEY` environment variable (free key from <https://carto.com/basemaps/apikey/>). Without
+#'   one, the tiles carry a watermark and a warning is shown. Default
+#'   `c("CartoDB.Positron", "OpenStreetMap", "OpenStreetMap.HOT")` if `CARTO_API_KEY` is set, otherwise
+#'   `c("Esri.WorldGrayCanvas", "OpenStreetMap", "OpenStreetMap.HOT")`.
 #' @param export_width The width of the exported map image.
 #' @param export_height The height of the exported map image.
 #' @param filter_info If contained within an app using [filter_server()], supply the `filter_info` object
 #'   returned by that function here to add filter information to chart exports.
 #' @param filter_reset If contained within an app using [filter_server()], supply the `filter_reset` object
-#'   returned by that function here to reset any click event filters that have been set from by module.
+#'   returned by that function here to reset any click event filters that have been set by this module.
 #' @param time_filter supply the output of [time_server()] here to filter
 #'   the data by click events on the time module bar chart (clicking a bar
 #'   will filter the data to the period the bar represents)
 #'
 #' @rdname place
 #'
-#' @return The server function returns the leaflet map's shape click information as a list.
+#' @return `place_server()` returns a [shiny::reactive()] that is `NULL` until a region is
+#'   clicked on the map, and then a list with elements `region_select` (the clicked region's join
+#'   value), `geo_col`, `level_name` and `region_name`. Clicking the region again, or the map
+#'   background, clears it. Pass this reactive, without calling it, to the `place_filter` argument of
+#'   [time_server()], [person_server()] and [filter_server()].
 #'
 #' @export
 place_server <- function(
@@ -238,7 +248,11 @@ place_server <- function(
   show_parent_borders = FALSE,
   choro_lab_rate = "Rate /100 000",
   choro_opacity = .7,
-  base_maps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "OpenStreetMap.HOT"),
+  base_maps = c(
+    ifelse(nzchar(Sys.getenv("CARTO_API_KEY")), "CartoDB.Positron", "Esri.WorldGrayCanvas"),
+    "OpenStreetMap",
+    "OpenStreetMap.HOT"
+  ),
   export_width = 1200,
   export_height = 650,
   time_filter = shiny::reactiveVal(),
@@ -272,11 +286,17 @@ place_server <- function(
       }
 
       # check for chrome browser for map exports
-      chrome_browser <- chromote::find_chrome()
+      chrome_browser <- suppressMessages(chromote::find_chrome())
       if (is.null(chrome_browser)) {
-        cli::cli_alert_warning("epishiny place module map exports disabled")
-        cli::cli_alert_info("To enable exports, install a chrome or chromium browser on your system")
-        cli::cli_alert("see `?chromote::find_chrome()` for details")
+        rlang::warn(
+          c(
+            "epishiny place module map exports disabled",
+            "i" = "To enable exports, install a chrome or chromium browser on your system",
+            "i" = "see `?chromote::find_chrome()` for details"
+          ),
+          .frequency = "once",
+          .frequency_id = "epishiny_place_map_export"
+        )
       }
 
       # sf settings
@@ -291,7 +311,7 @@ place_server <- function(
 
       # Toggle sidebar when gear icon clicked
       observeEvent(input$toggle_sidebar, {
-        bslib::sidebar_toggle("place_sidebar")
+        bslib::toggle_sidebar("place_sidebar")
       })
 
       # ==========================================================================
@@ -302,7 +322,12 @@ place_server <- function(
         df_out <- force_reactive(df)
         tf <- time_filter()
         if (length(tf)) {
-          df_out <- df_out %>% dplyr::filter(dplyr::between(.data[[tf$date_var]], tf$from, tf$to))
+          df_out <- df_out %>%
+            dplyr::filter(dplyr::between(
+              lubridate::as_date(.data[[tf$date_var]]),
+              lubridate::as_date(tf$from),
+              lubridate::as_date(tf$to)
+            ))
         }
         df_out
       })
@@ -960,7 +985,7 @@ place_options_ui <- function(
           ns("choro_breaks"),
           label = "Breaks Method",
           choices = choro_breaks(),
-          selected = "quantile",
+          selected = "pretty",
           multiple = FALSE,
           selectize = FALSE
         ),
@@ -1096,7 +1121,9 @@ add_choropleth_layer <- function(map, df_map, choro_settings, lab) {
 
   if (!is.null(bins$error)) {
     shiny::showNotification(
-      stringr::str_glue("{choro_settings$breaks_method} breaks could not be calculated for this data. Reverting to default breaks."),
+      stringr::str_glue(
+        "{choro_settings$breaks_method} breaks could not be calculated for this data. Reverting to default breaks."
+      ),
       type = "error"
     )
   } else {
@@ -1722,7 +1749,7 @@ addCartoTiles <- function(map, style = "CartoDB.Positron") {
     cli::cli_abort(
       c(
         "x" = "Invalid CARTO basemap style: {.code {style}}",
-        "i" = "Available styles: {.code {paste(names(basemap_urls), collapse = ', ')}}"
+        "i" = "Available styles: {names(basemap_urls)}"
       )
     )
   }
@@ -1735,9 +1762,10 @@ addCartoTiles <- function(map, style = "CartoDB.Positron") {
     url <- paste0(url, "?key=", api_key)
   } else {
     rlang::warn(
-      paste(
-        "CARTO API key not detected. Visit https://carto.com/basemaps/apikey/ to obtain a free API key,",
-        "then set the CARTO_API_KEY environment variable to render CARTO tiles without the watermark."
+      c(
+        "CARTO API key not detected",
+        "i" = "Visit https://carto.com/basemaps/apikey/ to obtain a free API key.",
+        "i" = "Set the CARTO_API_KEY environment variable to render CARTO tiles without the watermark."
       ),
       .frequency = "once",
       .frequency_id = "carto_api_key"

@@ -69,6 +69,8 @@ launch_module <- function(module = c("time", "place", "person"), ...) {
 #'   puts time on full width row, then place (7 cols) and person (5 cols) on second row.
 #' @param row_heights Numeric vector specifying the row heights for the layout. Default is 1 (equal heights).
 #' @param ... Named arguments to pass to the individual module UI and server functions.
+#'   For example, pass `reset = reactive(...)` to reset all filters (see [filter_server()]);
+#'   map and epicurve click filters are cleared at the same time.
 #'   Arguments will be matched to their appropriate modules. See [time_ui()], [time_server()],
 #'   [place_ui()], [place_server()], [person_ui()], [person_server()], [filter_ui()], [filter_server()]
 #'   for details on available arguments.
@@ -91,7 +93,7 @@ launch_module <- function(module = c("time", "place", "person"), ...) {
 #' )
 #'
 #' # Create dashboard with all modules (default)
-#' app <- dashboard(
+#' app <- epi_dashboard(
 #'   df = df_ll,
 #'   date_vars = c("Date of notification" = "date_notification"),
 #'   group_vars = c("Sex" = "sex_id"),
@@ -103,7 +105,7 @@ launch_module <- function(module = c("time", "place", "person"), ...) {
 #' )
 #'
 #' # Time on top row, place and person below
-#' app_time_focus <- dashboard(
+#' app_time_focus <- epi_dashboard(
 #'   df = df_ll,
 #'   title = "Time Series Focus",
 #'   modules = c("time", "place", "person"),
@@ -118,7 +120,7 @@ launch_module <- function(module = c("time", "place", "person"), ...) {
 #' )
 #'
 #' # Only time and person modules (no map)
-#' app_simple <- dashboard(
+#' app_simple <- epi_dashboard(
 #'   df = df_ll,
 #'   title = "Time & Demographics",
 #'   modules = c("time", "person"),
@@ -322,9 +324,11 @@ epi_dashboard <- function(
       )
       data_source <- app_data$df
       filter_info <- app_data$filter_info
+      filter_reset <- app_data$filter_reset
     } else {
       data_source <- df
       filter_info <- shiny::reactiveVal()
+      filter_reset <- shiny::reactiveVal()
     }
 
     # Place module
@@ -336,6 +340,7 @@ epi_dashboard <- function(
             id = "place",
             df = data_source,
             filter_info = filter_info,
+            filter_reset = filter_reset,
             time_filter = time_filter
           ),
           args[place_server_args]
@@ -356,6 +361,7 @@ epi_dashboard <- function(
             id = "time",
             df = data_source,
             filter_info = filter_info,
+            filter_reset = filter_reset,
             place_filter = place_filter
           ),
           args[time_server_args]

@@ -1,138 +1,264 @@
 # epishiny 0.1.0
 
-## Major new features
+This is the first release of epishiny. It replaces the development version
+(`0.0.0.9000`) and contains a number of **breaking changes**. They are listed
+first below, each with the code you need to change.
 
-* **New `epi_dashboard()` function** (#) - A high-level function to quickly build complete epishiny dashboards with your choice of modules (time, place, person, filter). This function handles all the boilerplate UI and server code, making it much easier to create custom dashboards. See `?epi_dashboard` for details and examples.
-
-* **New `launch_module()` function** (#) - Launch individual epishiny modules (time, place, or person) as standalone Shiny apps for quick exploratory data analysis in R.
-
-* **Sidebar layout option** (#) - All visualization modules (time, place, person) now support a `use_sidebar` parameter to display chart options in a sidebar panel instead of a popover button. This provides better UX for complex dashboards with many options.
-
-* **Comprehensive test suite** (#) - Added extensive testthat tests covering all module server functions, helper functions, and utilities, significantly improving code reliability and maintainability.
-
-* **CI/CD workflows** (#) - Added GitHub Actions workflows for automated R CMD check and test coverage reporting.
+epishiny is still experimental: the API may change in future releases, but
+breaking changes will always be listed in this file with migration guidance.
 
 ## Breaking changes
 
-### Filter module API changes
+### Filter module (`filter_ui()` / `filter_server()`)
 
-* **`date_var` → `date_vars`** - The filter module now supports multiple date variables. The parameter name has changed from `date_var` (singular) to `date_vars` (plural, named character vector). This allows users to select which date variable to filter on.
+* **`date_var` is now `date_vars`.** The filter module can now filter on
+  several date variables. Pass a named character vector. The names are used
+  as labels in the UI.
 
   ```r
-  # Old (v0.0.x)
-  filter_ui("filter", date_var = "date_onset", ...)
-  filter_server("filter", date_var = "date_onset", ...)
+  # Before
+  filter_ui("filter", group_vars = group_vars)
+  filter_server("filter", df = df, date_var = "date_onset", group_vars = group_vars)
 
-  # New (v0.1.0)
-  filter_ui("filter", date_vars = c("Onset date" = "date_onset"), ...)
-  filter_server("filter", date_vars = c("Onset date" = "date_onset"), ...)
+  # Now
+  filter_ui("filter", date_vars = c("Onset date" = "date_onset"), group_vars = group_vars)
+  filter_server("filter", df = df, date_vars = c("Onset date" = "date_onset"), group_vars = group_vars)
   ```
 
-* **Filter module return structure** - The filter module now returns a standard list with reactive components (`$df` and `$filter_info`) rather than a reactive list. This avoids the need to evaluate the reactive function with `()` when passing the outputs to other modules. The modules will evaluate the reactive components as necessary internally. 
+  Note that `filter_ui()` previously had no date argument. You must now pass
+  `date_vars` to the UI function as well as to the server function.
 
-The outputs of the time and place server functions can also be passed directly to `time_filter` and `place_filter` arguments without the need for wrapping in a `reactive()` and evaluating.
+* **`date_vars` is now the second argument of `filter_ui()`**, before
+  `group_vars`. A call such as `filter_ui("filter", group_vars)`, which passes
+  `group_vars` by position, now sends it to `date_vars` instead. Always name
+  the argument: `filter_ui("filter", group_vars = group_vars)`.
 
-See below for examples.
+* **`group_vars` is now optional** in both functions (default `NULL`), but at
+  least one of `date_vars` or `group_vars` must be supplied. Otherwise the
+  functions throw an error.
+
+* **`filter_ui(period_lab)` has been removed.** The date range input is now
+  labelled with the name of each date variable in `date_vars`. Remove
+  `period_lab` from your calls. Leaving it in now gives an "unused argument"
+  error.
+
+* **`filter_server()` now returns a plain list instead of a reactive.** The
+  list contains three reactives: `df`, `filter_info` and `filter_reset`.
+  Remove the `()` after the module output, and stop wrapping its elements in
+  `reactive()`:
 
   ```r
   app_data <- filter_server(...)
-  bar_click <- time_server(...)
 
-  # Old (v0.0.x)
-  place_server(
-    ...,
-    df = reactive(app_data()$df)
-    time_filter = reactive(bar_click()),
-    filter_info = reactive(app_data()$filter_info)
-  )
+  # Before
+  time_server(..., df = reactive(app_data()$df), filter_info = reactive(app_data()$filter_info))
 
-  # New (v0.1.0)
-  place_server(
-    ...,
-    df = app_data$df,
-    time_filter = bar_click,
-    filter_info = app_data$filter_info
-  )
+  # Now
+  time_server(..., df = app_data$df, filter_info = app_data$filter_info)
   ```
 
-### System requirements
+* **New date filter.** The date range input has been replaced by a single
+  "Date filter" panel. A switch turns date filtering on (it is off when the
+  app starts). The user then picks a date variable from `date_vars`, which is
+  filtered one at a time, and a range by epiweek, month or day:
+  weeks and months are chosen from lists of those in the data, days from a
+  calendar. Dates can no longer be typed.
+  * **Missing dates are now excluded** while the date filter is on. The
+    "include missing dates" checkbox, `filter_ui(missing_dates_lab)` and the
+    quick-select buttons (last 30 days, last 3 months, year to date) have been
+    removed. Remove `missing_dates_lab` from your calls.
+  * New `filter_ui()` arguments `date_switch_lab`, `date_intervals`,
+    `date_interval_default`, `date_from_lab` and `date_to_lab`.
+    `date_intervals` chooses the intervals offered, from `"day"`, `"week"`,
+    `"month"`, `"quarter"` and `"year"` (default: day, week and month), for
+    example `date_intervals = c(Week = "week", Month = "month", Year = "year")`.
+    Pass the same `date_intervals` and `date_interval_default` to
+    `filter_server()`.
+  * `filter_ui(date_filters_lab)` now defaults to `"Date filter"`.
 
-* **R version requirement increased** - Minimum R version is now 4.1.0 (previously 2.10). This enables use of the native pipe operator and other modern R features.
+* **Module input IDs have changed.** If you refer to the module's inputs
+  directly (shinytest2 tests, bookmarking, custom JavaScript), update the IDs.
+  The date filter inputs are `filter-dt_enabled` (switch), `filter-dt_var`
+  (date variable), `filter-dt_grain` (`"day"`, `"week"` or `"month"`),
+  `filter-dt_week_from`/`filter-dt_week_to` and
+  `filter-dt_month_from`/`filter-dt_month_to` (and likewise
+  `filter-dt_<interval>_from`/`_to` for quarters and years: ISO start dates
+  of the periods) and `filter-dt_exact` (day range). The sidebar is now created with
+  `id = id` rather than `ns("sb")`, and the group filters live under
+  `filter-group-filters-<variable>`.
 
-### Dependencies
+### Time, place and person modules: passing click filters and filter info
 
-* **Removed dependencies**: `mapsf` (replaced with custom implementation)
-* **Added dependencies**: `htmltools`, `classInt`
-* **Added suggested packages**: `testthat`, `shinytest2`, `withr`, `mockery`, `covr`
+* Pass the outputs of `time_server()`, `place_server()` and `filter_server()`
+  **directly**, without wrapping them in `reactive()` or calling them:
 
-## Improvements
+  ```r
+  bar_click <- time_server(...)
+  map_click <- place_server(...)
 
-### Filter module
+  # Before
+  place_server(..., time_filter = reactive(bar_click()), filter_info = reactive(app_data()$filter_info))
 
-* **Improved date filtering logic** (#) - Better handling when a single date is provided, using a different filtering method for single-date scenarios.
+  # Now
+  place_server(..., time_filter = bar_click, filter_info = app_data$filter_info)
+  ```
 
-* **Enhanced missing dates handling** (#) - The missing dates checkbox has been converted to a switch and is now only shown when filtering on a single date variable.
+### Time module (`time_ui()`)
 
-* **Customizable wrapper function** (#) - Added `wrapper` parameter to `filter_ui()` allowing you to use a different wrapper function if you don't want the filter UI to be a sidebar.
+* **New `group_var_default` argument, inserted as the 5th argument**, before
+  `title`. Calls that passed `title` (or any later argument) by position must
+  now name it: `time_ui("time", date_vars, title = "Epicurve")`.
+* **New `date_interval_default` argument**, inserted after `date_intervals`.
+  The default ("week" if available, otherwise the first interval) is the same
+  as before, so this only matters for positional calls.
+* **Chart options are now shown in a collapsible sidebar by default**
+  (`use_sidebar = TRUE`), instead of a popover. Set `use_sidebar = FALSE` to
+  get the old popover back.
 
-### Time module
+### Place module (`place_ui()` / `place_server()`)
 
-* **Increased chart axis label font sizes** (#) - Default highchart axis label font sizes are now larger for better readability.
+* **Default basemap changed from CartoDB Positron to Esri World Gray Canvas.**
+  CARTO tiles now need an API key, so they are no longer the default. The new
+  `place_server(base_maps)` argument controls which basemaps are offered. The
+  first one is shown by default:
 
-* **Improved date interval options** (#) - Better handling and display of date aggregation intervals.
+  ```r
+  # default
+  place_server(..., base_maps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "OpenStreetMap.HOT"))
 
-### Place module
+  # use CARTO tiles as before: set CARTO_API_KEY first (e.g. in .Renviron)
+  # see https://carto.com/basemaps/apikey/
+  place_server(..., base_maps = c("CartoDB.Positron", "OpenStreetMap"))
+  ```
 
-* **Independent layer count variable selection** (#) - The choropleth and symbols layers can now display different count variables simultaneously. For example, you can display death rates in the choropleth while showing case counts as symbols, enabling direct comparison of case-fatality patterns. The choropleth layer now has separate "Indicator" and "Display" inputs when multiple count variables are provided.
+  Any provider in `leaflet::providers` can be used. The CARTO styles supported
+  are `"CartoDB.Positron"`, `"CartoDB.DarkMatter"` and `"CartoDB.Voyager"`.
+  Without a `CARTO_API_KEY`, CARTO tiles show a watermark and a warning is
+  issued once per session.
 
-* **Optimized data preparation** (#) - The `get_geo_counts()` function now calculates sums for ALL count variables upfront when working with aggregated data, improving performance when switching between indicators. Attack rates are also calculated for all count variables when population data is available.
+* **Basemap names in the layers control have changed.** They are now the
+  provider names (for example `"Esri.WorldGrayCanvas"`) instead of
+  `"Light"`, `"OSM"` and `"OSM HOT"`. The "Boundaries" overlay toggle has been
+  removed from the layers control.
 
-* **Major refactor** (#) - Significant internal restructuring for improved maintainability and performance.
+* **`place_server(choro_lab)` is now `choro_lab_rate`.** It is now combined
+  with the indicator name to label the rate legend:
 
-* **Enhanced choropleth options** (#) - Added `choro_pal_default` parameter to set the default color palette for choropleth layers.
+  ```r
+  # Before
+  place_server(..., choro_lab = "Rate /100 000")
+  # Now
+  place_server(..., choro_lab_rate = "Rate /100 000")
+  ```
 
-* **Improved tooltips** (#) - Better formatted tooltips displaying name, patient counts, population, and attack rates.
+* **`place_server(choro_pal)` has been removed.** The palette can now be
+  chosen in the map options. Set the initial palette with the new
+  `place_ui(choro_pal_default)` argument. **The default has changed from
+  `"OrRd"` to `"Reds"`.** Only palette *names* are accepted (ColorBrewer or
+  viridis, see the palette input). Custom vectors of colours are no longer
+  supported.
 
-### Person module
+  ```r
+  # Before
+  place_server(..., choro_pal = "OrRd")
+  # Now
+  place_ui(..., choro_pal_default = "OrRd")
+  ```
 
-* **Interactive age breaks** (#) - Users can now modify age breaks directly in the UI when working with numeric age data. Added new UI controls (`age_breaks_lab`, `age_breaks_help`, `age_breaks_apply_lab`) for this feature.
+* **New arguments in the middle of the argument list:**
+  `place_ui(choro_pal_default)` comes before `full_screen`, and
+  `place_server(base_maps)` comes before `export_width`. Name your arguments
+  if you passed these positionally.
 
-* **Enhanced age breaks handling** (#) - The `age_breaks` parameter now serves as the default, which users can modify through the options menu.
+* **Map options are now shown in a collapsible sidebar by default**
+  (`use_sidebar = TRUE`) and are grouped into "Choropleth layer" and
+  "Symbols layer" panels. Set `use_sidebar = FALSE` to get the popover back.
 
-## Bug fixes
+* When `count_vars` contains more than one variable, the choropleth layer now
+  has its own "Indicator" and "Display" inputs, separate from the symbols
+  layer. The choropleth no longer always follows the symbols layer's count
+  variable.
 
-* Fixed various edge cases in date filtering logic
-* Improved handling of aggregated vs. linelist data across all modules
-* Better error messages and validation throughout the package
+### Person module (`person_ui()`)
 
-## New example data
+* The default `opts_btn_lab` changed from `"options"` to `"Options"`.
 
-* **`df_ll_measles`** - Measles linelist example dataset
-* **`sf_tcd`** - Chad (Tchad) administrative boundary spatial data
+### Package requirements
 
-## Documentation
+* epishiny now requires **R >= 4.1.0** (previously 2.10).
+* `mapsf` is no longer a dependency. `htmltools` and `classInt` have been
+  added to Imports.
 
-* Updated all function documentation with new parameters and clearer examples
-* Improved vignettes with updated code examples reflecting API changes
-* Updated README with modernized examples
-* Enhanced package documentation at https://epicentre-msf.github.io/epishiny/
+## New features
 
-## Migration guide
+* **`epi_dashboard()`** builds a complete dashboard (filter sidebar plus any
+  of the time, place and person modules) in one call. Extra arguments in
+  `...` are passed to every module function that accepts them.
+* **Filter reset.** The filter sidebar now has a **Reset** button (labelled
+  with `filter_ui(reset_btn_lab)`; set it to `NULL` to hide the button). It
+  resets all filter inputs and returns the full dataset. To clear map and
+  epicurve click filters at the same time, pass `app_data$filter_reset` to the
+  `filter_reset` argument of `time_server()` and `place_server()`.
+  `epi_dashboard()` and the demo dashboards do this for you.
 
-To migrate your existing epishiny apps to v0.1.0:
+  ```r
+  app_data <- filter_server("filter", df, date_vars, group_vars)
+  bar_click <- time_server("time", app_data$df, date_vars, filter_reset = app_data$filter_reset)
+  map_click <- place_server("map", app_data$df, geo_data, filter_reset = app_data$filter_reset)
+  ```
 
-1. **Update filter module calls**:
-   - Change `date_var =` to `date_vars =` (make it a named vector)
-   - Change `app_data()$df` to `app_data$df`
-   - Change `app_data()$filter_info` to `app_data$filter_info`
+  To reset the filters from somewhere else in your app, pass a trigger to the
+  new `filter_server(reset)` argument, for example
+  `reset = reactive(input$my_button)`. `filter_reset` is a counter that goes
+  up by one with each reset, whether it came from the button or from `reset`.
+* **`time_ui(group_var_default)`** sets the grouping variable selected when
+  the app starts. **`time_ui(date_interval_default)`** sets the date
+  interval selected when the app starts.
+* **Sidebar layout for options.** `time_ui()`, `place_ui()` and `person_ui()`
+  gain `use_sidebar`, `sidebar_title` and `sidebar_width` arguments.
+* **Several date variables in the filter module.** The user picks which one to
+  filter on, by day, epiweek, month, quarter or year (see Breaking changes
+  above).
+* **Group filters depend on each other.** The choices offered in each group
+  filter are limited to values found in the data left after the other
+  filters, adapted from the `datamods` package.
+* **Group filter options show their counts**, e.g. "Male (47)": the number of
+  rows with that value in the data left after the date filter and the other
+  group filters. Turn them off with `filter_server(show_counts = FALSE)`.
+* **`filter_ui(wrapper)`** lets you place the filter UI somewhere other than a
+  `bslib::sidebar()`.
+* **Interactive age breaks** in the person module. With a numeric `age_var`,
+  users can edit the age breaks in the options menu (new `person_ui()`
+  arguments `age_breaks_lab`, `age_breaks_help` and `age_breaks_apply_lab`).
+  `person_server(age_breaks)` sets the initial breaks.
+* **Choropleth options in the place module:** palette (with a reverse
+  option), method for computing class breaks, and number of breaks. The
+  choropleth switch is disabled when the selected layer has no polygon
+  geometries.
+* New example datasets `df_ll_measles` (simulated measles linelist, Chad) and
+  `sf_tcd` (Chad Mandoul region boundaries), plus a measles demo
+  dashboard: `launch_demo_dashboard("measles")`.
 
-2. **Remove `reactive()` wrapping**:
-   - Change `reactive(bar_click())` to just `bar_click`
-   - Change `reactive(map_click())` to just `map_click`
-   - Change `reactive(app_data()$filter_info)` to `app_data$filter_info`
+## Minor improvements and bug fixes
 
-3. **Check R version**: Ensure you're using R >= 4.1.0
-
-4. **Optional - Try the new dashboard function**: Consider using `epi_dashboard()` for simpler dashboard creation
-
-See the updated examples in `inst/examples/` for complete working examples with the new API.
+* Date filters now work with date-time (`POSIXct`) columns. Previously the
+  date range was compared with date-times incorrectly, so rows were not
+  filtered. Bar-click filters in the place and person modules also work with
+  date-time columns now.
+* Clicking an epicurve bar no longer crashes the time module for intervals
+  such as `"quarter"` or `"2 weeks"`. The highlight band on the clicked bar
+  is now the full width of the interval (it was too narrow for months and
+  years). `time_ui()` now gives a clear error if `date_intervals` contains an
+  interval that can't be used.
+* The person module chart now appears once data arrives if the data was
+  empty when the app started. Previously it stayed on "No data to display".
+* `epi_dashboard()` now clears the map and epicurve click filters when the
+  filters are reset.
+* Replaced `dplyr::case_match()`, which is deprecated in dplyr 1.2.0.
+* Highcharter axis label fonts are larger by default.
+* Map tooltips now show the name, count, population and attack rate.
+* With aggregated data, `get_geo_counts()` now computes all count variables,
+  and the attack rate for each, in one pass.
+* Clearer error messages and more input checks throughout the package.
+* Added a testthat test suite and GitHub Actions workflows for
+  `R CMD check` and test coverage.

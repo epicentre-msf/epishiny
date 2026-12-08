@@ -229,12 +229,14 @@ test_that("format_filter_info combines time and place filters", {
   expect_match(result, "District: North")
 })
 
-test_that("format_filter_info replaces existing date in fi with tf", {
-  fi <- "<b>Filters applied</b></br>Period: 01/Jan/24 - 31/Jan/24"
-  tf <- list(lab = "Week 10-15")
-  result <- format_filter_info(fi = fi, tf = tf)
-  expect_match(result, "Week 10-15")
-  expect_false(grepl("01/Jan/24", result))
+test_that("format_filter_info adds the clicked period after the date filter range", {
+  # every date filter interval: the bar click must show whatever the range format
+  for (range_lab in c("01/Jan/24 - 31/Jan/24", "2014-W25 - 2014-W29", "Feb 2024", "2024-Q2", "2025")) {
+    fi <- paste0("<b>Filters applied</b></br>Date of onset: ", range_lab, "</br>Gender: f")
+    result <- format_filter_info(fi = fi, tf = list(lab = "2014-W27"))
+    expect_match(result, paste0("Date of onset: ", range_lab), fixed = TRUE)
+    expect_match(result, "Gender: f</br>Period: 2014-W27", fixed = TRUE)
+  }
 })
 
 test_that("format_filter_info adds place filter to existing fi", {

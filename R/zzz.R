@@ -7,12 +7,12 @@
 
 .onAttach <- function(libname, pkgname) {
   # set epishiny default options =============
-  options(
-    epishiny.na.label = "(Missing)",
-    epishiny.count.label = "Patients",
-    epishiny.week.letter = "W",
-    epishiny.week.start = 1
-  )
+  # options(
+  #   epishiny.na.label = "(Missing)",
+  #   epishiny.count.label = "Patients",
+  #   epishiny.week.letter = "W",
+  #   epishiny.week.start = 1
+  # )
 
   # default highcharter theming options =============
   fntfmly <- 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";'
@@ -24,8 +24,8 @@
   hc_opts$plotOptions$column <- list(
     zIndex = 2,
     stacking = "normal",
-    groupPadding = 0.01,
-    pointPadding = 0.01,
+    pointPadding = 0,
+    groupPadding = 0,
     borderWidth = .5,
     borderColor = "white"
   )

@@ -20,7 +20,10 @@
 #' @param date_lab text label for the date variable input.
 #' @param date_int_lab text label for the date interval input.
 #' @param date_intervals Character vector with choices for date aggregation intervals passed to the `unit`
-#'  argument of [lubridate::floor_date]. If named, names are used as labels. Default is c('day', 'week', 'year').
+#'  argument of [lubridate::floor_date]. If named, names are used as labels.
+#'  Default is `c("Day" = "day", "Week" = "week", "Month" = "month")`.
+#'  Intervals must also be understood by [seq.Date()], for example `"day"`, `"week"`, `"2 weeks"`,
+#'  `"month"`, `"quarter"` or `"year"`.
 #' @param date_interval_default Character string of default date interval to use. Must be one of the values provided in `date_intervals`.
 #'   Defaults to "week" if available, otherwise the first value in `date_intervals`.
 #' @param count_vars_lab text label for the aggregate count variables input.
@@ -33,11 +36,14 @@
 #' @param zoom_control_lab text label for the zoom control option.
 #' @param full_screen Add button to card to with the option to enter full screen mode?
 #' @param use_sidebar Logical. If TRUE, displays options in a sidebar instead of popover button. Default TRUE.
-#' @param sidebar_title String. Title for the sidebar. Only used if use_sidebar = TRUE. Default "Chart options".
+#' @param sidebar_title String. Title for the sidebar. Only used if use_sidebar = TRUE. Default NULL (no title).
 #' @param sidebar_width Numeric. Width of sidebar in pixels. Only used if use_sidebar = TRUE. Default 250.
 #'
-#' @return the module server function returns any point click event data of the highchart.
-#'   see [highcharter::hc_add_event_point] for details.
+#' @return `time_ui()` returns a [bslib::card()] UI element. `time_server()` returns a
+#'   [shiny::reactive()] that is `NULL` until a bar is clicked, and then a list with elements
+#'   `date_var`, `from`, `to`, `interval` and `lab` describing the clicked period. Clicking the same
+#'   bar again clears it. Pass this reactive, without calling it, to the `time_filter` argument of
+#'   [place_server()], [person_server()] and [filter_server()].
 #' @import shiny
 #' @export
 
@@ -68,6 +74,8 @@ time_ui <- function(
   sidebar_width = 250
 ) {
   ns <- NS(id)
+
+  check_date_intervals(date_intervals)
 
   # check deps are installed
   pkg_deps <- c("highcharter", "lubridate")
@@ -183,7 +191,7 @@ time_ui <- function(
 #' @param filter_info If contained within an app using [filter_server()], supply the `filter_info` object
 #'   returned by that function here to add filter information to chart exports.
 #' @param filter_reset If contained within an app using [filter_server()], supply the `filter_reset` object
-#'   returned by that function here to reset any click event filters that have been set from by module.
+#'   returned by that function here to reset any click event filters that have been set by this module.
 #' @param place_filter supply the output of [place_server()] here to filter
 #'   the data by click events on the place module map (clicking a polygon
 #'   will filter the data to the clicked region)
@@ -216,7 +224,7 @@ time_server <- function(
 
       # Toggle sidebar when gear icon clicked
       observeEvent(input$toggle_sidebar, {
-        bslib::sidebar_toggle("time_sidebar")
+        bslib::toggle_sidebar("time_sidebar")
       })
 
       if (is.null(group_vars)) {
@@ -362,7 +370,10 @@ time_server <- function(
           )
 
           if (any(is.na(df[[group]]))) {
-            df[[group]] <- forcats::fct_na_value_to_level(df[[group]], level = getOption("epishiny.na.label", "(Missing)"))
+            df[[group]] <- forcats::fct_na_value_to_level(
+              df[[group]],
+              level = getOption("epishiny.na.label", "(Missing)")
+            )
           }
           n_groups <- dplyr::n_distinct(df[[group]])
           missing_data <- getOption("epishiny.na.label", "(Missing)") %in% unique(df[[group]])
@@ -404,7 +415,7 @@ time_server <- function(
         tf <- time_filter()
         if (length(tf)) {
           pb_limits <- get_plot_band_limits(tf)
-          plot_bands = list(
+          plot_bands <- list(
             list(
               color = "#D3D3D350",
               zIndex = 1,
@@ -413,7 +424,7 @@ time_server <- function(
             )
           )
         } else {
-          plot_bands = list()
+          plot_bands <- list()
         }
 
         hc <- hc %>%
@@ -660,8 +671,7 @@ time_server <- function(
           date_var <- input$date
           interval <- tolower(input$date_interval)
           from <- lubridate::as_datetime(bc / 1000, origin = "1970-01-01")
-          # this only makes sense if the interval is a full day or more
-          to <- from + lubridate::period(1, interval) - lubridate::period(1, "day")
+          to <- interval_end(from, interval)
           lab <- format_period(c(from, to), interval)
           list(
             date_var = date_var,
@@ -864,13 +874,13 @@ get_ratio_df <- function(
 
 #' @noRd
 format_period <- function(date_times, unit) {
-  dplyr::case_match(
+  switch(
     unit,
-    "day" ~ format(date_times[1], "%a %d %b %Y"),
-    "week" ~ format_week(date_times[1]),
-    "month" ~ format(date_times[1], "%B %Y"),
-    "year" ~ format(date_times[1], "%Y"),
-    .default = paste(date_times[1], date_times[2], sep = " - ")
+    "day" = format(date_times[1], "%a %d %b %Y"),
+    "week" = format_week(date_times[1]),
+    "month" = format(date_times[1], "%B %Y"),
+    "year" = format(date_times[1], "%Y"),
+    paste(as.Date(date_times[1]), as.Date(date_times[2]), sep = " - ")
   )
 }
 
@@ -904,18 +914,32 @@ format_week <- function(date, week_start = getOption("epishiny.week.start", 1)) 
   paste0(year, "-", week_lab, week)
 }
 
+#' Last day of the date interval that starts on `from`
+#'
+#' Uses the same interval arithmetic as the epicurve date sequence
+#' (`seq.Date(by = interval)` in `get_time_df()`), so any interval that can be
+#' plotted (e.g. "quarter", "2 weeks") can also be clicked.
+#' @return POSIXct (UTC midnight) of the last day in the interval
+#' @noRd
+interval_end <- function(from, interval) {
+  from_date <- lubridate::as_date(from)
+  next_start <- seq.Date(from_date, by = interval, length.out = 2)[2]
+  lubridate::as_datetime(next_start - 1)
+}
+
 #' Calculate plotBand limits from time_filter information
+#'
+#' Columns are centred on the start of their interval, so the band spans half
+#' the interval length either side of `from`.
 #' @noRd
 get_plot_band_limits <- function(tf) {
-  if (tf$interval == "day") {
-    pad <- lubridate::period(12, "hours")
-  } else {
-    pad <- lubridate::as.period(lubridate::interval(tf$from, tf$to))$day / 2
-    pad <- lubridate::period(ceiling(pad), "day")
-  }
+  from <- lubridate::as_datetime(tf$from)
+  to <- lubridate::as_datetime(tf$to)
+  # interval length in seconds, including the final day
+  span <- as.numeric(difftime(to, from, units = "secs")) + 86400
   list(
-    from = tf$from - pad,
-    to = tf$from + pad
+    from = from - span / 2,
+    to = from + span / 2
   )
 }
 
@@ -1053,4 +1077,22 @@ hc_week_labels <- function(week_letter = getOption("epishiny.week.letter", "W"))
       .close = "}}"
     )
   )
+}
+
+#' Check that date intervals can be used to build the epicurve date axis
+#' @noRd
+check_date_intervals <- function(date_intervals, call = rlang::caller_env()) {
+  ok <- purrr::map_lgl(unname(date_intervals), function(x) {
+    !inherits(try(seq.Date(Sys.Date(), by = x, length.out = 2), silent = TRUE), "try-error")
+  })
+  if (!all(ok)) {
+    cli::cli_abort(
+      c(
+        "Invalid {.arg date_intervals}: {.val {unname(date_intervals)[!ok]}}.",
+        "i" = "Use intervals understood by {.fn seq.Date}, e.g. {.val {c('day', 'week', '2 weeks', 'month', 'quarter', 'year')}}."
+      ),
+      call = call
+    )
+  }
+  invisible(date_intervals)
 }

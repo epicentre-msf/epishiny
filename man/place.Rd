@@ -84,9 +84,9 @@ If named, names are used as variable labels.}
 
 \item{use_sidebar}{Logical. If TRUE, displays options in a sidebar instead of popover button. Default TRUE.}
 
-\item{sidebar_title}{String. Title for the sidebar. Only used if use_sidebar = TRUE. Default "Map options".}
+\item{sidebar_title}{String. Title for the sidebar. Only used if use_sidebar = TRUE. Default NULL (no title).}
 
-\item{sidebar_width}{Numeric. Width of sidebar in pixels. Only used if use_sidebar = TRUE. Default 280.}
+\item{sidebar_width}{Numeric. Width of sidebar in pixels. Only used if use_sidebar = TRUE. Default 250.}
 
 \item{df}{Data frame or tibble of patient level or aggregated data. Can be either a shiny reactive or static dataset.}
 
@@ -96,7 +96,12 @@ If named, names are used as variable labels.}
 
 \item{choro_opacity}{Opacity of choropleth colour.}
 
-\item{base_maps}{A character vector of base map providers to include in the map. See \link[leaflet:providers]{leaflet::providers} for available options.}
+\item{base_maps}{Character vector of basemap tile providers to offer in the map's layers control.
+The first is shown by default. Any name in \link[leaflet:providers]{leaflet::providers} can be used, as well as
+\code{"CartoDB.Positron"}, \code{"CartoDB.DarkMatter"} and \code{"CartoDB.Voyager"}. CARTO tiles need a
+\code{CARTO_API_KEY} environment variable (free key from \url{https://carto.com/basemaps/apikey/}). Without
+one, the tiles carry a watermark and a warning is shown. Default
+\code{c("Esri.WorldGrayCanvas", "OpenStreetMap", "OpenStreetMap.HOT")}.}
 
 \item{export_width}{The width of the exported map image.}
 
@@ -110,12 +115,16 @@ will filter the data to the period the bar represents)}
 returned by that function here to add filter information to chart exports.}
 
 \item{filter_reset}{If contained within an app using \code{\link[=filter_server]{filter_server()}}, supply the \code{filter_reset} object
-returned by that function here to reset any click event filters that have been set from by module.}
+returned by that function here to reset any click event filters that have been set by this module.}
 }
 \value{
 A \link[bslib:card]{bslib::card} UI element with options (in popover or sidebar) and a leaflet map.
 
-The server function returns the leaflet map's shape click information as a list.
+\code{place_server()} returns a \code{\link[shiny:reactive]{shiny::reactive()}} that is \code{NULL} until a region is
+clicked on the map, and then a list with elements \code{region_select} (the clicked region's join
+value), \code{geo_col}, \code{level_name} and \code{region_name}. Clicking the region again, or the map
+background, clears it. Pass this reactive, without calling it, to the \code{place_filter} argument of
+\code{\link[=time_server]{time_server()}}, \code{\link[=person_server]{person_server()}} and \code{\link[=filter_server]{filter_server()}}.
 }
 \description{
 Visualise geographical distribution across multiple administrative boundaries on an interactive leaflet map.
@@ -195,20 +204,28 @@ ui <- page_sidebar(
 
 # app server
 server <- function(input, output, session) {
+  # filter module: returns a list of reactives (df, filter_info, filter_reset).
+  # pass them on as-is, without calling them or wrapping in reactive()
   app_data <- filter_server(
     id = "filter",
     df = df_ll_ebola,
     date_vars = date_vars,
-    group_vars = group_vars
+    group_vars = group_vars,
+    time_filter = bar_click, # show click filters in the sidebar
+    place_filter = map_click
   )
-  place_server(
+  # place module: returns the region clicked on the map
+  map_click <- place_server(
     id = "map",
     df = app_data$df,
     geo_data = geo_data,
     group_vars = group_vars,
-    filter_info = app_data$filter_info
+    time_filter = bar_click, # filter map by clicked epicurve bar
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset # clear map click when filters are reset
   )
-  time_server(
+  # time module: returns the period clicked on the epicurve
+  bar_click <- time_server(
     id = "curve",
     df = app_data$df,
     date_vars = date_vars,
@@ -218,7 +235,9 @@ server <- function(input, output, session) {
     ratio_lab = "CFR",
     ratio_numer = "Death",
     ratio_denom = c("Death", "Recover"),
-    filter_info = app_data$filter_info
+    place_filter = map_click, # filter epicurve by clicked map region
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset # clear bar click when filters are reset
   )
   person_server(
     id = "age_sex",
@@ -227,6 +246,8 @@ server <- function(input, output, session) {
     sex_var = "gender",
     male_level = "m",
     female_level = "f",
+    time_filter = bar_click,
+    place_filter = map_click,
     filter_info = app_data$filter_info
   )
 }

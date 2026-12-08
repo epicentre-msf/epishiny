@@ -559,3 +559,33 @@ test_that("time_server handles single date observation", {
     }
   )
 })
+
+test_that("clicking a bar works for quarterly intervals", {
+  df_test <- make_test_linelist(200)
+
+  testServer(
+    time_server,
+    args = list(
+      df = df_test,
+      date_vars = c("Date" = "date")
+    ),
+    {
+      session$setInputs(
+        date = "date",
+        date_interval = "quarter",
+        group = "n",
+        cumulative = FALSE,
+        bar_stacking = "normal",
+        show_ratio_line = FALSE,
+        add_zoom_control = FALSE
+      )
+      click_ms <- as.numeric(as.POSIXct("2024-04-01", tz = "UTC")) * 1000
+      session$setInputs(chart_click = list(x = click_ms, y = 1))
+
+      tf <- session$getReturned()()
+      expect_equal(tf$interval, "quarter")
+      expect_equal(as.Date(tf$from), as.Date("2024-04-01"))
+      expect_equal(as.Date(tf$to), as.Date("2024-06-30"))
+    }
+  )
+})

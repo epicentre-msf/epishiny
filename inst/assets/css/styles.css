@@ -5,3 +5,30 @@
 .bslib-nav-item {
     margin: 0 !important;
 }
+
+/* ---- Filter module: group filter options (virtualSelect) ---- */
+/* Long options truncate with an ellipsis, label and count as one unit.
+   min-width: 0 lets the flex item shrink below its content width so that
+   text-overflow applies. */
+.select-group .vscomp-option {
+  flex-wrap: nowrap !important;
+}
+/* keep the checkbox full size next to a long, truncated option */
+.select-group .vscomp-option .checkbox-icon {
+  flex-shrink: 0;
+}
+.select-group .vscomp-option .vscomp-option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: auto !important;
+}
+/* Number of rows for each option, e.g. "Male (47)" */
+.vscomp-option .vscomp-option-text .vs-count {
+  color: #888;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  margin-left: 0.2em;
+}

@@ -14,7 +14,8 @@ server <- function(input, output, session) {
     geo_data = geo_data,
     group_vars = group_vars,
     time_filter = bar_click,
-    filter_info = app_data$filter_info
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset
   )
 
   # uncomment to see data returned from map click events
@@ -33,7 +34,8 @@ server <- function(input, output, session) {
     ratio_numer = "Deceased",
     ratio_denom = c("Deceased", "Healed", "Abandonment"),
     place_filter = map_click,
-    filter_info = app_data$filter_info
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset
   )
 
   # uncomment to see data returned from chart click events

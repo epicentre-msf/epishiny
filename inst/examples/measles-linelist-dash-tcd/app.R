@@ -113,8 +113,7 @@ ui <- tagList(
         # sidebar = filter_ui(
         #   "filter",
         #   group_vars = group_vars,
-        #   # date_range = date_range,
-        #   period_lab = "Onset period"
+        #   # date_range = date_range
         # ),
         # main content
         layout_column_wrap(
@@ -124,7 +123,8 @@ ui <- tagList(
             id = "place",
             tooltip = "Click on a polygon to filter other graphics to this region",
             geo_data = geo_data,
-            group_vars = group_vars
+            group_vars = group_vars,
+            choro_pal_default = "Reds"
           ),
           layout_column_wrap(
             width = 1,
@@ -183,7 +183,9 @@ ui <- tagList(
 
 # app server
 server <- function(input, output, session) {
-  app_data <- reactiveVal()
+  # data shown in the dashboard: updated by either the chat or the manual filters,
+  # whichever was used most recently
+  app_df <- reactiveVal(df_ll_measles)
 
   llm_data <- querychat_server("chat", querychat_config)
 
@@ -197,28 +199,27 @@ server <- function(input, output, session) {
   )
 
   observe({
-    app_data(list(df = llm_data$df()))
+    app_df(llm_data$df())
   })
 
   observe({
-    app_data(filter_data())
+    app_df(filter_data$df())
   }) |>
-    bindEvent(filter_data(), ignoreInit = TRUE)
+    bindEvent(filter_data$df(), ignoreInit = TRUE)
 
   map_click <- place_server(
     id = "place",
-    df = app_data$df,
+    df = app_df,
     geo_data = geo_data,
     group_vars = group_vars,
-    choro_lab = "Attack rate</br>/100 000",
-    choro_pal = hrbrthemes::flexoki_extended$red[1:10],
+    choro_lab_rate = "Attack rate</br>/100 000",
     show_parent_borders = TRUE,
     time_filter = bar_click
     # filter_info = app_data$filter_info
   )
   bar_click <- time_server(
     id = "time",
-    df = app_data$df,
+    df = app_df,
     date_vars = date_vars,
     group_vars = group_vars,
     show_ratio = TRUE,
@@ -231,7 +232,7 @@ server <- function(input, output, session) {
   )
   person_server(
     id = "person",
-    df = app_data$df,
+    df = app_df,
     age_group_var = "age_group",
     # age_var = "age",
     # age_breaks = c(seq(0, 50, by = 5), Inf), # 5 year intervals

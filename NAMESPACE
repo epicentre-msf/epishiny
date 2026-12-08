@@ -15,27 +15,37 @@ export(time_ui)
 import(shiny)
 importFrom(dplyr,.data)
 importFrom(glue,glue)
-importFrom(htmltools,css)
-importFrom(htmltools,tagList)
-importFrom(htmltools,tags)
-importFrom(magrittr,"%<>%")
-importFrom(magrittr,"%>%")
+importFrom(htmltools,
+  css,
+  tagList,
+  tags
+)
+importFrom(magrittr,
+  "%<>%",
+  "%>%"
+)
 importFrom(purrr,map)
-importFrom(rlang,"%||%")
-importFrom(rlang,":=")
+importFrom(rlang,
+  "%||%",
+  ":="
+)
 importFrom(scales,number)
-importFrom(shiny,HTML)
-importFrom(shiny,NS)
-importFrom(shiny,actionLink)
-importFrom(shiny,icon)
-importFrom(shiny,is.reactive)
-importFrom(shiny,isTruthy)
-importFrom(shiny,isolate)
-importFrom(shiny,observe)
-importFrom(shiny,observeEvent)
-importFrom(shiny,reactive)
-importFrom(shiny,reactiveValues)
-importFrom(shiny,singleton)
-importFrom(shinyWidgets,updateVirtualSelect)
-importFrom(shinyWidgets,virtualSelectInput)
+importFrom(shiny,
+  HTML,
+  NS,
+  actionLink,
+  icon,
+  is.reactive,
+  isTruthy,
+  isolate,
+  observe,
+  observeEvent,
+  reactive,
+  reactiveValues,
+  singleton
+)
+importFrom(shinyWidgets,
+  updateVirtualSelect,
+  virtualSelectInput
+)
 importFrom(utils,modifyList)

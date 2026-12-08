@@ -579,3 +579,30 @@ test_that("person_server handles single observation", {
     }
   )
 })
+
+test_that("person pyramid renders once data arrives after an empty start", {
+  df_full <- make_test_linelist(100)
+  df_r <- shiny::reactiveVal(df_full[0, ])
+
+  testServer(
+    person_server,
+    args = list(
+      df = df_r,
+      age_var = "age",
+      sex_var = "sex",
+      male_level = "M",
+      female_level = "F"
+    ),
+    {
+      session$setInputs(cnt_pcnt = "n")
+      # no data at start-up: validation message instead of a chart
+      expect_error(output$as_pyramid, "No data to display")
+
+      # data arrives: the chart must now render
+      df_r(df_full)
+      session$flushReact()
+      expect_no_error(output$as_pyramid)
+      expect_match(output$as_pyramid, "highchart")
+    }
+  )
+})
