@@ -36,7 +36,8 @@ place_server(
   show_parent_borders = FALSE,
   choro_lab_rate = "Rate /100 000",
   choro_opacity = 0.7,
-  base_maps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "OpenStreetMap.HOT"),
+  base_maps = c(ifelse(nzchar(Sys.getenv("CARTO_API_KEY")), "CartoDB.Positron",
+    "Esri.WorldGrayCanvas"), "OpenStreetMap", "OpenStreetMap.HOT"),
   export_width = 1200,
   export_height = 650,
   time_filter = shiny::reactiveVal(),
@@ -101,6 +102,7 @@ The first is shown by default. Any name in \link[leaflet:providers]{leaflet::pro
 \code{"CartoDB.Positron"}, \code{"CartoDB.DarkMatter"} and \code{"CartoDB.Voyager"}. CARTO tiles need a
 \code{CARTO_API_KEY} environment variable (free key from \url{https://carto.com/basemaps/apikey/}). Without
 one, the tiles carry a watermark and a warning is shown. Default
+\code{c("CartoDB.Positron", "OpenStreetMap", "OpenStreetMap.HOT")} if \code{CARTO_API_KEY} is set, otherwise
 \code{c("Esri.WorldGrayCanvas", "OpenStreetMap", "OpenStreetMap.HOT")}.}
 
 \item{export_width}{The width of the exported map image.}
