@@ -25,7 +25,7 @@ tables that contain cases as one line per individual.
 The package provides a range of visualisations of different aggregations of the data that can either 
 be launched as individual modules or as part of a shiny dashboard that can be run locally or deployed on a server.
 
-In this demonstation we will walk throught the steps of preparing external data then visualise it by 
+In this demonstration we will walk through the steps of preparing external data then visualise it by 
 launching individual modules from within an R script. 
 
 # Load in data
@@ -51,7 +51,7 @@ glimpse(df)
 
 # Set up geo data
 
-We next need geological data if we want to show maps.
+We next need geographical data if we want to show maps.
 
 [geoBoundaries](https://www.geoboundaries.org/) host sub-national administrative boundary 
 shapefiles in various formats for every country in the world on github.
@@ -76,7 +76,8 @@ map(shapes, head)
 # Launch Modules
 
 Before we launch the modules we can define some grouping variables. If passed to the `time` or `place` modules,
-a select input will appear in the 'options' dropdown allowing you to group the data by the variables you select.
+a select input will appear in the module's options sidebar (opened from the gear icon in the card header),
+allowing you to group the data by the variables you select.
 
 If you want a more readable variable label to appear in the module rather than the variable name itself, pass a 
 named vector where the name is the label and the value is the variable name. 
@@ -121,8 +122,8 @@ launch_module(
 )
 ```
 
-If you select the Chiefdom admin 3 level from the options dropdown menu you will see a warning meassage informing
-you that more that 50% of the cases could not be matched to the shapefile, so some matching of disparate
+If you select the Chiefdom admin 3 level in the map's options sidebar you will see a warning message informing
+you that more than 50% of the cases could not be matched to the shapefile, so some matching of disparate
 place names would be required in this case. We won't do that here but if you need help with this task check out
 our [hmatch package](https://epicentre-msf.github.io/hmatch/).
 

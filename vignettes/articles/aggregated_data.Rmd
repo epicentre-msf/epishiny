@@ -58,7 +58,7 @@ geo_data
 
 ## Define count variables in the data 
 
-We are only insterested in the new case and death variables, since the time module will handle calculating
+We are only interested in the new case and death variables, since the time module will handle calculating
 cumulative numbers for us. Here we supply a named vector to show different variable labels in the module's
 indicator select input.
 
@@ -97,6 +97,12 @@ launch_module(
   count_vars = count_vars
 )
 ```
+
+With more than one count variable, the map's choropleth layer has its own "Indicator" input, separate from
+the bubbles, so you can for example size the bubbles by cases while shading countries by deaths. Its
+"Display" input switches between rates per 100 000 (using the geo layer's `pop_var`) and counts.
+The palette, the method used to compute class breaks and the number of breaks can also be changed in
+the map's options sidebar.
 
 ## Launch person module
 

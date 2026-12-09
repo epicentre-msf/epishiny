@@ -17,9 +17,9 @@ knitr::opts_chunk$set(
 
 ## Global options
 
-`epishiny` sets the following global options on start up that are used across various modules. You can
-change any of these to suit your needs via the `options()` function as below. Make sure you do this _after_
-`epishiny` has been loaded for the changes to take effect.
+A few labels and settings used across the modules can be changed with global options. None of them
+need to be set: each has a default that is used when the option is not set. Set them with `options()`
+before you build your app:
 
 ```{r}
 # first load libraries
@@ -27,10 +27,10 @@ suppressPackageStartupMessages(library(dplyr))
 suppressPackageStartupMessages(library(sf))
 suppressPackageStartupMessages(library(epishiny))
 
-# then set your options. the options below are the defaults
+# then set any options you want to change. the values below are the defaults
 options(
-  epishiny.na.label = "(Missing)", # label to be used for NA values in outputs
-  epishiny.count.label = "Patients", # if data is un-aggregated, the label to represent row counts
+  epishiny.na.label = "(Missing)", # label used for NA values in outputs
+  epishiny.count.label = "Patients", # if data is un-aggregated, the label used for row counts
   epishiny.week.letter = "W", # letter to represent 'Week'. Change to S for 'Semaine' etc
   epishiny.week.start = 1 # day the epiweek starts on. 1 = Monday, 7 = Sunday
 )
@@ -227,6 +227,44 @@ launch_module(
 <img src="../reference/figures/place.png" width="100%"/>
 <img src="../reference/figures/person.png" width="100%"/>
 
+### Module options
+
+Each module has an options sidebar, opened from the gear icon in its card header, where users can change
+how the data is shown. You can set the starting state of several of these from your code:
+
+- **Time:** `time_ui(group_var_default = "outcome")` selects a grouping variable when the app starts, and
+  `time_ui(date_interval_default = "month")` selects the date interval. `date_intervals` sets the intervals
+  offered, for example `c("Day" = "day", "Week" = "week", "2 weeks" = "2 weeks", "Month" = "month")`.
+- **Place:** the choropleth layer has its own options: indicator (rates per 100 000 if the geo layer has a
+  `pop_var`, otherwise counts), palette (with a reverse switch), the method used to compute class breaks
+  and the number of breaks. Set the starting palette with `place_ui(choro_pal_default = "OrRd")`.
+  `place_server(base_maps)` sets the basemaps offered in the layers control; the first one is shown when
+  the map loads:
+
+  ```r
+  place_server(..., base_maps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "OpenStreetMap.HOT"))
+  ```
+
+  Any provider in `leaflet::providers` can be used. CARTO basemaps (`"CartoDB.Positron"`,
+  `"CartoDB.DarkMatter"`, `"CartoDB.Voyager"`) need a free API key from
+  <https://carto.com/basemaps/apikey/> in a `CARTO_API_KEY` environment variable (in your `.Renviron`,
+  for example). When the key is set they become the default.
+- **Person:** with a numeric `age_var`, users can edit the age breaks of the pyramid in the options sidebar.
+  `person_server(age_breaks = c(0, 5, 15, 30, 50, Inf))` sets the breaks the app starts with.
+
+Set `use_sidebar = FALSE` in `time_ui()`, `place_ui()` or `person_ui()` to show the options in a popover
+instead of a sidebar.
+
+### Demo dashboards
+
+Two complete example dashboards come with the package. They are a good place to see all the features working
+together, and their code (in the package's `inst/examples` folder) is a useful starting point for your own:
+
+```{r eval=FALSE}
+launch_demo_dashboard("ebola") # simulated Ebola outbreak, Sierra Leone
+launch_demo_dashboard("measles") # simulated measles outbreak, Chad
+```
+
 ## Custom dashboards
 
 For production dashboards that need additional analysis, context, or customisation beyond what `epi_dashboard()` provides,
@@ -253,3 +291,28 @@ This custom approach allows you to:
 - Integrate with other shiny modules or packages
 - Add custom reactive logic and module interactions
 - Include additional UI elements like value boxes, tabs, or navbars
+
+### Filtering data
+
+The filter module (`filter_ui()` / `filter_server()`) adds a sidebar of filters that apply to every module.
+In the example above:
+
+- **Date filter.** When `date_vars` has several variables, the user first picks which date to filter on.
+  They then pick a range by day (from a calendar), or by epiweek, month, quarter or year (from lists of
+  the periods in the data). Set the intervals offered with `date_intervals` and the one selected at start
+  with `date_interval_default`, passing the same values to `filter_ui()` and `filter_server()`.
+- **Group filters.** There is one multi-select filter per variable in `group_vars`. The options offered in
+  each one depend on the other filters, so users can't pick a combination with no data, and each option
+  shows the number of rows that have it, e.g. "Male (47)". Hide the counts with
+  `filter_server(show_counts = FALSE)`.
+- **Reset.** The **Reset** button clears all filters. Passing `app_data$filter_reset` to the
+  `filter_reset` argument of `time_server()` and `place_server()`, as above, also clears any epicurve
+  bar or map region the user has clicked. To reset the filters from somewhere else in your app, pass a
+  trigger to `filter_server(reset)`, for example `reset = reactive(input$my_button)`.
+- **Filter information.** Passing `app_data$filter_info` to the other modules adds the active filters
+  to their image downloads, and passing the outputs of `time_server()` and `place_server()` to the
+  `time_filter` and `place_filter` arguments of `filter_server()` lists clicked bars and regions in the
+  sidebar.
+
+`filter_ui()` is a `bslib::sidebar()` by default. To put the filters somewhere else, for example in a
+card, pass another function to its `wrapper` argument.
