@@ -162,17 +162,17 @@ epi_pals <- function() {
 #'
 #' @param selected The selected choice for which the label is to be retrieved.
 #' @param choices A named vector of choices from which the label is to be retrieved.
-#' @param .default The default label to be used if the selected choice is not found in the choices. Defaults to the value of the "epishiny.count.label" option, or "N" if the option is not set.
+#' @param .default The default label to be used if the selected choice is not found in the choices. Defaults to the value of the "epishiny.count.label" option, or "Patients" if the option is not set.
 #'
 #' @return The label corresponding to the selected choice if found in the choices, otherwise the default label.
 #'
 #' @examples
 #' choices <- c(a = "apple", b = "banana", c = "cherry")
 #' get_label("b", choices) # Returns "banana"
-#' get_label("d", choices) # Returns "N" (default)
+#' get_label("d", choices) # Returns "Patients" (default)
 #'
 #' @noRd
-get_label <- function(selected, choices, .default = getOption("epishiny.count.label", "N")) {
+get_label <- function(selected, choices, .default = getOption("epishiny.count.label", "Patients")) {
   if (length(choices)) {
     lab <- choices[choices == selected]
     ifelse(rlang::is_named(lab), names(lab), lab)

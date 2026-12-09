@@ -241,6 +241,10 @@ breaking changes will always be listed in this file with migration guidance.
 
 ## Minor improvements and bug fixes
 
+* The default label for row counts in linelist data is now "Patients"
+  instead of "N" (used in axis titles, legends, tooltips and missing data
+  notes). Set `options(epishiny.count.label = "N")` to get the old label back,
+  or any other label such as "Cases".
 * Date filters now work with date-time (`POSIXct`) columns. Previously the
   date range was compared with date-times incorrectly, so rows were not
   filtered. Bar-click filters in the place and person modules also work with

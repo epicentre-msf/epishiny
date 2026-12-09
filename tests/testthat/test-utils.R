@@ -193,9 +193,10 @@ test_that("get_label returns custom default when choices is empty", {
 })
 
 test_that("get_label handles empty choices with default", {
-  result <- get_label("anything", character(0))
-  # When choices empty, uses the option which defaults to "Patients"
-  expect_type(result, "character")
+  withr::local_options(epishiny.count.label = NULL)
+  expect_equal(get_label("anything", character(0)), "Patients")
+  withr::local_options(epishiny.count.label = "Cases")
+  expect_equal(get_label("anything", character(0)), "Cases")
 })
 
 # Test format_filter_info() ----------------------------------------------------
