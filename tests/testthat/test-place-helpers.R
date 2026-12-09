@@ -715,3 +715,21 @@ test_that("prepare_geo_data computes per-variable attack rates for aggregated da
   # attack_rate = attack_rate of first count_var (cases)
   expect_equal(result$attack_rate, result$attack_rate_cases)
 })
+
+test_that("choro_legend_labels uses only the decimals the breaks need", {
+  dash <- " – "
+  # wide rate bins: whole numbers, outer breaks rounded outwards
+  expect_equal(
+    choro_legend_labels(c(24.858, 411.165, 3675.786)),
+    paste0(c("24", "411"), dash, c("411", "3 676"))
+  )
+  # integer breaks never get decimals
+  expect_equal(choro_legend_labels(c(1, 13, 42)), paste0(c("1", "13"), dash, c("13", "42")))
+  # narrow bins keep enough decimals to tell breaks apart
+  expect_equal(
+    choro_legend_labels(c(1.2, 3.4, 8.9)),
+    paste0(c("1.2", "3.4"), dash, c("3.4", "8.9"))
+  )
+  expect_equal(choro_legend_labels(c(0.012, 0.5, 2.37))[1], paste0("0.01", dash, "0.50"))
+  expect_equal(choro_legend_labels(5), character())
+})

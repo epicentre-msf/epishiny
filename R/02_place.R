@@ -1172,9 +1172,40 @@ add_choropleth_layer <- function(map, df_map, choro_settings, lab) {
       values = stats::as.formula(paste0("~", choro_settings$variable)),
       opacity = choro_settings$opacity,
       position = choro_settings$legend_position,
+      labFormat = function(type, cuts, p) choro_legend_labels(cuts),
       group = "Choropleth",
       layerId = "attack_legend"
     )
+}
+
+#' Choropleth legend labels: "low - high" (en dash) for each bin
+#'
+#' Leaflet's default legend formatter pads every break to the precision of the
+#' most precise one (e.g. "1,000.000"). Instead, breaks get only the decimals
+#' needed to tell neighbouring breaks apart (none for integer breaks or bins
+#' wider than 10, up to 3), formatted like the rest of the module with
+#' [scales::number()]. The lowest break is rounded down and the highest up, so
+#' every value still falls inside the labelled range.
+#' @param cuts numeric vector of bin breaks, sorted
+#' @return character vector of labels, one per bin
+#' @noRd
+choro_legend_labels <- function(cuts) {
+  n <- length(cuts)
+  if (n < 2) {
+    return(character())
+  }
+  if (all(cuts == round(cuts))) {
+    digits <- 0
+  } else {
+    gap <- min(diff(cuts))
+    digits <- if (gap > 0) min(max(1 - floor(log10(gap)), 0), 3) else 3
+  }
+  acc <- 10^-digits
+  # (the tolerance stops floating point error rounding e.g. 1.2 down to 1.1)
+  cuts[1] <- floor(cuts[1] / acc + 1e-8) * acc
+  cuts[n] <- ceiling(cuts[n] / acc - 1e-8) * acc
+  labs <- scales::number(cuts, accuracy = acc)
+  paste0(labs[-n], " \u2013 ", labs[-1])
 }
 
 #' Add symbols/circles layer to leaflet map
