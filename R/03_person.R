@@ -383,7 +383,7 @@ person_server <- function(
           var_select <- input$cnt_pcnt
           max_value <- max(abs(df_age_sex[[var_select]]))
           x_levels <- levels(df_age_sex$age_group)
-          x_levels <- x_levels[x_levels != getOption("epishiny.ns.label", "(Missing)")]
+          x_levels <- x_levels[x_levels != getOption("epishiny.na.label", "(Missing)")]
           xaxis <- list(categories = x_levels, reversed = FALSE, title = list(text = age_group_lab))
           value_lab <- paste(
             get_label(input$count_var, count_vars),
@@ -506,7 +506,7 @@ hc_as_pyramid <- function(
 ) {
   max_value <- max(abs(df_age_sex$n))
   x_levels <- levels(df_age_sex$age_group)
-  x_levels <- x_levels[x_levels != getOption("epishiny.ns.label", "(Missing)")]
+  x_levels <- x_levels[x_levels != getOption("epishiny.na.label", "(Missing)")]
   xaxis <- list(categories = x_levels, reversed = FALSE, title = list(text = ylab))
 
   series <- df_age_sex %>%
