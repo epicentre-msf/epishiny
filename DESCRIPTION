@@ -1,9 +1,9 @@
 Package: epishiny
 Title: Interactive Visualisation of Epidemiological Data
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: 
     person(given = "Paul",
-           family = "Cambpell",
+           family = "Campbell",
            role = c("aut", "cre"),
            email = "paul.campbell@epicentre.msf.org",
            comment = c(ORCID = "0000-0003-1018-6606"))
@@ -12,7 +12,6 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
 Imports: 
     cli,
     shiny (>= 1.5.0),
@@ -41,15 +40,23 @@ Imports:
     leaflet.minicharts,
     chromote,
     webshot2,
-    mapsf,
-    grDevices
+    grDevices,
+    htmltools,
+    classInt
 Depends: 
-    R (>= 2.10)
+    R (>= 4.1.0)
 URL: https://github.com/epicentre-msf/epishiny, https://epicentre-msf.github.io/epishiny/
 BugReports: https://github.com/epicentre-msf/epishiny/issues
-Suggests: 
+Suggests:
     knitr,
     rmarkdown,
     rnaturalearth,
-    readr
+    readr,
+    testthat (>= 3.0.0),
+    shinytest2,
+    withr,
+    mockery,
+    covr
 VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

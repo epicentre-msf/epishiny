@@ -22,7 +22,12 @@ knitr::opts_chunk$set(
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-__Please note this package is in alpha stage of development and not yet suitable for use in production as the API is likely to change.__
+__Please note this package is in an early stage of development and the API may still change.__
+
+__Upgrading from an earlier development version?__ Version 0.1.0 contains breaking changes to the
+filter and place modules (for example `date_var` is now `date_vars`, `choro_pal` has moved to `place_ui()`,
+and module outputs are passed without `reactive()` wrapping). See the
+[changelog](https://epicentre-msf.github.io/epishiny/news/index.html) for a full list with migration examples.
 
 ## Motivation
 
@@ -30,7 +35,7 @@ Interactive web-based data visualisations and dashboards are an increasingly com
 of monitoring infectious disease outbreaks. Whilst R is now a commonly used tool for analysis 
 and data visualisation in epidemiology, epidemiologists will often lack the knowledge required 
 to be able to produce interactive dashboards directly from within their R workflows, 
-resulting in external propriatory software being used instead.
+resulting in external proprietary software being used instead.
 
 `epishiny` aims to bridge this gap by providing simple functions that produce engaging, 
 feature-rich interactive visualisations and dashboards from epidemiological data 
@@ -38,11 +43,11 @@ using R's [`shiny`](https://shiny.posit.co/) web-framework.
 
 ## Installation
 
-You can install the development version of epishiny from GitHub with either the [pak](https://pak.r-lib.org/) or [remotes](https://remotes.r-lib.org/) package:
+You can install epishiny from GitHub with either the [pak](https://pak.r-lib.org/) or [remotes](https://remotes.r-lib.org/) package:
 
 ``` r
 # install.packages("pak")
-pak::pkg_install("epicentre-msf/epishiny", dependencies = TRUE)
+pak::pak("epicentre-msf/epishiny", dependencies = TRUE)
 
 # install.packages("remotes")
 remotes::install_github("epicentre-msf/epishiny", dependencies = TRUE)
@@ -55,23 +60,22 @@ update_imgs <- FALSE
 
 ## Demo Dashboard
 
-Launch a demo dashboard with examples of every epishiny module with the `launch_demo_dashboard()` function.
-The code for the example dashboards can be found in [inst/examples/](https://github.com/epicentre-msf/epishiny/tree/main/inst/examples/)
-of the package repository.
+Launch a demo dashboard to see what `epishiny` can do:
+
+```{r eval=FALSE}
+library(epishiny)
+launch_demo_dashboard("ebola")
+```
 
 ```{r include=FALSE}
 if (update_imgs) {
   require("shinytest2")
   pkgload::load_all()
-
   app_path <- here::here("inst/examples/ebola-linelist-dash")
-
   app <- AppDriver$new(app_path, width = 1600, height = 900)
-
   img_path <- tempfile(fileext = ".png")
   app$get_screenshot(file = img_path, delay = 1)
   fs::file_copy(img_path, "man/figures/dashboard.png", overwrite = TRUE)
-
   app$stop()
 }
 ```
@@ -80,18 +84,21 @@ if (update_imgs) {
 knitr::include_graphics("man/figures/dashboard.png")
 ```
 
-## Tutorials
+The code for the example dashboards can be found in [inst/examples/](https://github.com/epicentre-msf/epishiny/tree/main/inst/examples/)
+of the package repository.
 
-See the articles below on the package website to get started using `epishiny` with your data.
+## Learn More
 
-* [Getting started](https://epicentre-msf.github.io/epishiny/articles/epishiny.html) 
-* Use cases
-  - [Linelist data](https://epicentre-msf.github.io/epishiny/articles/linelist_data.html) 
-  - [Aggregated data](https://epicentre-msf.github.io/epishiny/articles/aggregated_data.html) 
+See the articles below on the package website to get started using `epishiny` with your data:
+
+* [Getting started](https://epicentre-msf.github.io/epishiny/articles/epishiny.html) - Build fully-featured dashboards in just a few lines of code with `epi_dashboard()` and explore individual modules
+* Use cases:
+  - [Linelist data](https://epicentre-msf.github.io/epishiny/articles/linelist_data.html)
+  - [Aggregated data](https://epicentre-msf.github.io/epishiny/articles/aggregated_data.html)
 
 ## Contributions
 
-Contributions are welcome. See the [contributing article](https://epicentre-msf.github.io/epishiny/articles/contributing.html) 
+Contributions are welcome. See the [contributing article](https://epicentre-msf.github.io/epishiny/articles/contributing.html)
 on the package website for details on how to contribute to `epishiny`.
 
 ```{r include=FALSE}

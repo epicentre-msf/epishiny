@@ -7,39 +7,63 @@
 \usage{
 filter_ui(
   id,
-  group_vars,
+  date_vars = NULL,
+  group_vars = NULL,
   title = tags$span(bsicons::bs_icon("filter"), "Filters"),
-  date_filters_lab = "Date filters",
-  period_lab = "Period",
-  missing_dates_lab = "Include patients with missing dates?",
+  date_filters_lab = "Date filter",
+  date_switch_lab = "Filter by date?",
+  date_intervals = c(Day = "day", Week = "week", Month = "month"),
+  date_interval_default = NULL,
+  date_from_lab = "From",
+  date_to_lab = "To",
   group_filters_lab = "Group filters",
   filter_btn_lab = "update",
   filter_btn_tooltip = "Click here to apply filters and update the graphics",
   reset_btn_lab = "Reset",
-  bg = "#fff"
+  bg = "#fff",
+  wrapper = function(...) bslib::sidebar(..., id = id, bg = bg)
 )
 
 filter_server(
   id,
   df,
-  date_var,
-  group_vars,
+  date_vars = NULL,
+  group_vars = NULL,
   time_filter = shiny::reactiveVal(),
-  place_filter = shiny::reactiveVal()
+  place_filter = shiny::reactiveVal(),
+  reset = shiny::reactiveVal(),
+  date_intervals = c(Day = "day", Week = "week", Month = "month"),
+  date_interval_default = NULL,
+  show_counts = TRUE
 )
 }
 \arguments{
 \item{id}{Module id. Must be the same in both the UI and server function to link the two.}
 
+\item{date_vars}{named character vector of date variables in the data frame to be filtered on.
+Names are used as labels, values as column names. The user filters on one of them at a time;
+when the date filter is on, rows where that date is missing are excluded.}
+
 \item{group_vars}{named character vector of categorical variables for the data grouping input. Names are used as variable labels.}
 
 \item{title}{The title of the sidebar.}
 
-\item{date_filters_lab}{The label for the date filters accordion panel.}
+\item{date_filters_lab}{The label for the date filter accordion panel.}
 
-\item{period_lab}{The label for the date range input.}
+\item{date_switch_lab}{The label for the switch that turns date filtering on and off.
+Date filtering is off until the user turns it on.}
 
-\item{missing_dates_lab}{The label for the include missing dates checkbox.}
+\item{date_intervals}{The date intervals the user can pick a range in: any of \code{"day"},
+\code{"week"}, \code{"month"}, \code{"quarter"} and \code{"year"}, in the order they should appear. Names are
+used as button labels (unnamed values are capitalised, e.g. \code{"Year"}). Day ranges are
+picked from a calendar; the others from lists of the weeks, months, quarters or years in
+the data. With a single interval, the interval buttons are hidden. Pass the same
+\code{date_intervals} and \code{date_interval_default} to \code{filter_ui()} and \code{filter_server()}.}
+
+\item{date_interval_default}{The date interval selected when the app starts and after a reset:
+one of \code{date_intervals}. Defaults to \code{"week"} if it is offered, otherwise the first interval.}
+
+\item{date_from_lab, date_to_lab}{Labels for the start and end of the ranges picked from lists.}
 
 \item{group_filters_lab}{The label for the group filters accordion panel.}
 
@@ -47,29 +71,55 @@ filter_server(
 
 \item{filter_btn_tooltip}{The tooltip for the filter data button.}
 
-\item{reset_btn_lab}{The label for the reset filters button.}
+\item{reset_btn_lab}{The label for the reset button, which resets all filters (including map and
+epicurve click filters, if \code{filter_reset} is passed to those modules). Set to \code{NULL} to hide the button.}
 
 \item{bg}{The background color of the sidebar.}
 
+\item{wrapper}{A function that wraps the sidebar UI elements. Defaults to \link[bslib:sidebar]{bslib::sidebar}.
+Change if you don't want the filter UI to be a sidebar.}
+
 \item{df}{Data frame or tibble of patient level or aggregated data. Can be either a shiny reactive or static dataset.}
 
-\item{date_var}{The name of the date variable in the data frame to be filtered on.}
-
-\item{time_filter}{supply the output of \code{\link[=time_server]{time_server()}} wrapped in a \code{\link[shiny:reactive]{shiny::reactive()}} here to add
+\item{time_filter}{supply the output of \code{\link[=time_server]{time_server()}} here to add
 its filter information to the filter sidebar}
 
-\item{place_filter}{supply the output of \code{\link[=place_server]{place_server()}} wrapped in a \code{\link[shiny:reactive]{shiny::reactive()}} here to add
+\item{place_filter}{supply the output of \code{\link[=place_server]{place_server()}} here to add
 its filter information to the filter sidebar}
+
+\item{reset}{A \code{\link[shiny:reactive]{shiny::reactive()}} or \code{\link[shiny:reactiveVal]{shiny::reactiveVal()}} used as an external
+trigger to reset all filter inputs to their initial values, clear the displayed
+filter info, and return the unfiltered dataset, in the same way as the built-in reset
+button. The reset fires whenever the reactive emits a new non-\code{NULL} value
+(e.g. \code{reactive(input$my_button)}). Use it to reset the filters from elsewhere in your app.}
+
+\item{show_counts}{Show, next to each group filter option, the number of rows that have it,
+e.g. "Male (47)". Counts follow the date filter and the other group filters. Default \code{TRUE}.}
 }
 \value{
-A \link[bslib:sidebar]{bslib::sidebar} UI element with date filters, group filters, and action buttons.
+A UI \code{wrapper} with date filters, group filters, and action buttons.
 
-The server function returns both the filtered data and a formatted text string with filter information
-named \code{df} and \code{filter_info} respectively in a reactive list. These should be passed as arguments
-of the same name in the time, place and person modules wrapped in a \code{\link[shiny:reactive]{shiny::reactive()}}
+\code{filter_server()} returns a plain list (not a reactive) of three reactives:
+\itemize{
+\item \code{df}: the filtered data.
+\item \code{filter_info}: HTML text describing the filters applied, or \code{NULL}.
+\item \code{filter_reset}: a counter that increases each time the filters are reset (by the
+reset button or \code{reset}). Pass it to \code{\link[=time_server]{time_server()}} and \code{\link[=place_server]{place_server()}} so their
+click filters are cleared too.
+}
+
+Access them as \code{app_data$df} etc. (not \code{app_data()$df}) and pass them, without calling them,
+to the \code{df}, \code{filter_info} and \code{filter_reset} arguments of the time, place and person modules.
 }
 \description{
 Filter linelist data using a sidebar with shiny inputs.
+}
+\details{
+The date filter is off until the user switches it on. They then pick one of
+\code{date_vars} and a range of epiweeks, months or days. While it is on, rows where
+that date is missing are excluded. Group filters are linked: each lists only the
+values left after the date filter and the other group filters, with the number
+of rows for each (see \code{show_counts}).
 }
 \examples{
 library(shiny)
@@ -77,48 +127,42 @@ library(bslib)
 library(epishiny)
 
 # example package data
-data("df_ll") # linelist
-data("sf_yem") # sf geo boundaries for Yemen admin 1 & 2
+data("df_ll_ebola") # linelist
+data("sf_sle") # sf geo boundaries for Sierra Leone admin 3 & 4
 
-# setup geo data for adm1 and adm2 using the
+# setup geo data for admin 3 and admin 4 using the
 # geo_layer function to be passed to the place module
 # if population variable is provided, attack rates
 # will be shown on the map as a choropleth
 geo_data <- list(
   geo_layer(
-    layer_name = "Governorate", # name of the boundary level
-    sf = sf_yem$adm1, # sf object with boundary polygons
-    name_var = "adm1_name", # column with place names
-    pop_var = "adm1_pop", # column with population data (optional)
-    join_by = c("pcode" = "adm1_pcode") # geo to data join vars: LHS = sf, RHS = data
+    layer_name = "Admin 3", # name of the boundary level
+    sf = sf_sle$adm3, # sf object with boundary polygons
+    name_var = "adm3_name", # column with place names
+    pop_var = "adm3_pop", # column with population data (optional)
+    join_by = c("pcode" = "adm3_pcode") # geo to data join vars: LHS = sf, RHS = data
   ),
   geo_layer(
-    layer_name = "District",
-    sf = sf_yem$adm2,
-    name_var = "adm2_name",
-    pop_var = "adm2_pop",
-    join_by = c("pcode" = "adm2_pcode")
+    layer_name = "Admin 4",
+    sf = sf_sle$adm4,
+    name_var = "adm4_name",
+    join_by = c("pcode" = "adm4_pcode")
   )
 )
 
-# range of dates used in filter module to filter time period
-date_range <- range(df_ll$date_notification, na.rm = TRUE)
-
 # define date variables in data as named list to be used in app
 date_vars <- c(
-  "Date of notification" = "date_notification",
-  "Date of onset" = "date_symptom_start",
-  "Date of hospitalisation" = "date_hospitalisation_start",
-  "Date of outcome" = "date_hospitalisation_end"
+  "Date of onset" = "date_of_onset",
+  "Date of hospitalisation" = "date_of_hospitalisation",
+  "Date of infection" = "date_of_infection",
+  "Date of outcome" = "date_of_outcome"
 )
 
 # define categorical grouping variables
 # in data as named list to be used in app
 group_vars <- c(
-  "Governorate" = "adm1_origin",
-  "Sex" = "sex_id",
-  "Hospitalised" = "hospitalised_yn",
-  "Vaccinated measles" = "vacci_measles_yn",
+  "Hospital" = "hospital",
+  "Gender" = "gender",
   "Outcome" = "outcome"
 )
 
@@ -128,9 +172,8 @@ ui <- page_sidebar(
   # sidebar
   sidebar = filter_ui(
     "filter",
-    group_vars = group_vars,
-    # date_range = date_range,
-    period_lab = "Notification period"
+    date_vars = date_vars,
+    group_vars = group_vars
   ),
   # main content
   layout_columns(
@@ -153,39 +196,51 @@ ui <- page_sidebar(
 
 # app server
 server <- function(input, output, session) {
+  # filter module: returns a list of reactives (df, filter_info, filter_reset).
+  # pass them on as-is, without calling them or wrapping in reactive()
   app_data <- filter_server(
     id = "filter",
-    df = df_ll,
-    date_var = "date_notification",
-    group_vars = group_vars
+    df = df_ll_ebola,
+    date_vars = date_vars,
+    group_vars = group_vars,
+    time_filter = bar_click, # show click filters in the sidebar
+    place_filter = map_click
   )
-  place_server(
+  # place module: returns the region clicked on the map
+  map_click <- place_server(
     id = "map",
-    df = reactive(app_data()$df),
+    df = app_data$df,
     geo_data = geo_data,
     group_vars = group_vars,
-    filter_info = reactive(app_data()$filter_info)
+    time_filter = bar_click, # filter map by clicked epicurve bar
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset # clear map click when filters are reset
   )
-  time_server(
+  # time module: returns the period clicked on the epicurve
+  bar_click <- time_server(
     id = "curve",
-    df = reactive(app_data()$df),
+    df = app_data$df,
     date_vars = date_vars,
     group_vars = group_vars,
     show_ratio = TRUE,
     ratio_var = "outcome",
     ratio_lab = "CFR",
-    ratio_numer = "Deceased",
-    ratio_denom = c("Deceased", "Healed", "Abandonment"),
-    filter_info = reactive(app_data()$filter_info)
+    ratio_numer = "Death",
+    ratio_denom = c("Death", "Recover"),
+    place_filter = map_click, # filter epicurve by clicked map region
+    filter_info = app_data$filter_info,
+    filter_reset = app_data$filter_reset # clear bar click when filters are reset
   )
   person_server(
     id = "age_sex",
-    df = reactive(app_data()$df),
-    age_var = "age_years",
-    sex_var = "sex_id",
-    male_level = "Male",
-    female_level = "Female",
-    filter_info = reactive(app_data()$filter_info)
+    df = app_data$df,
+    age_var = "age",
+    sex_var = "gender",
+    male_level = "m",
+    female_level = "f",
+    time_filter = bar_click,
+    place_filter = map_click,
+    filter_info = app_data$filter_info
   )
 }
 

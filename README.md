@@ -9,8 +9,15 @@
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-**Please note this package is in alpha stage of development and not yet
-suitable for use in production as the API is likely to change.**
+**Please note this package is in an early stage of development and the
+API may still change.**
+
+**Upgrading from an earlier development version?** Version 0.1.0
+contains breaking changes to the filter and place modules (for example
+`date_var` is now `date_vars`, `choro_pal` has moved to `place_ui()`,
+and module outputs are passed without `reactive()` wrapping). See the
+[changelog](https://epicentre-msf.github.io/epishiny/news/index.html)
+for a full list with migration examples.
 
 ## Motivation
 
@@ -19,7 +26,7 @@ increasingly common method of monitoring infectious disease outbreaks.
 Whilst R is now a commonly used tool for analysis and data visualisation
 in epidemiology, epidemiologists will often lack the knowledge required
 to be able to produce interactive dashboards directly from within their
-R workflows, resulting in external propriatory software being used
+R workflows, resulting in external proprietary software being used
 instead.
 
 `epishiny` aims to bridge this gap by providing simple functions that
@@ -29,13 +36,13 @@ web-framework.
 
 ## Installation
 
-You can install the development version of epishiny from GitHub with
-either the [pak](https://pak.r-lib.org/) or
-[remotes](https://remotes.r-lib.org/) package:
+You can install epishiny from GitHub with either the
+[pak](https://pak.r-lib.org/) or [remotes](https://remotes.r-lib.org/)
+package:
 
 ``` r
 # install.packages("pak")
-pak::pkg_install("epicentre-msf/epishiny", dependencies = TRUE)
+pak::pak("epicentre-msf/epishiny", dependencies = TRUE)
 
 # install.packages("remotes")
 remotes::install_github("epicentre-msf/epishiny", dependencies = TRUE)
@@ -43,22 +50,29 @@ remotes::install_github("epicentre-msf/epishiny", dependencies = TRUE)
 
 ## Demo Dashboard
 
-Launch a demo dashboard with examples of every epishiny module with the
-`launch_demo_dashboard()` function. The code for the example dashboards
-can be found in
+Launch a demo dashboard to see what `epishiny` can do:
+
+``` r
+library(epishiny)
+launch_demo_dashboard("ebola")
+```
+
+<img src="man/figures/dashboard.png" alt="" width="100%" />
+
+The code for the example dashboards can be found in
 [inst/examples/](https://github.com/epicentre-msf/epishiny/tree/main/inst/examples/)
 of the package repository.
 
-<img src="man/figures/dashboard.png" width="100%" />
-
-## Tutorials
+## Learn More
 
 See the articles below on the package website to get started using
-`epishiny` with your data.
+`epishiny` with your data:
 
 - [Getting
-  started](https://epicentre-msf.github.io/epishiny/articles/epishiny.html)
-- Use cases
+  started](https://epicentre-msf.github.io/epishiny/articles/epishiny.html) -
+  Build fully-featured dashboards in just a few lines of code with
+  `epi_dashboard()` and explore individual modules
+- Use cases:
   - [Linelist
     data](https://epicentre-msf.github.io/epishiny/articles/linelist_data.html)
   - [Aggregated
